@@ -15,11 +15,10 @@ find_package(rosbag2_cpp REQUIRED)
 find_package(rosbag2_storage REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
-find_package(unitree_api REQUIRED)
 find_package(unitree_go REQUIRED)
 
 set(ros_dependencies
-    builtin_interfaces rclcpp rosbag2_cpp rosbag2_storage sensor_msgs std_msgs unitree_api unitree_go)
+    builtin_interfaces rclcpp rosbag2_cpp rosbag2_storage sensor_msgs std_msgs unitree_go)
 
 # The calibration itself, without ROS: motion sequence, buffer, fits, checks and report.
 add_library(go2_calibration_core STATIC

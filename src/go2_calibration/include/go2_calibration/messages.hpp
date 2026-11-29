@@ -1,7 +1,6 @@
 #pragma once
 
 #include "go2_calibration/buffer.hpp"
-#include "go2_calibration/sequence.hpp"
 
 #include <cstdint>
 #include <string>
@@ -10,7 +9,6 @@
 #include <Eigen/Core>
 #include <builtin_interfaces/msg/time.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
-#include <unitree_api/msg/request.hpp>
 #include <unitree_go/msg/sport_mode_state.hpp>
 
 namespace go2_calibration {
@@ -20,16 +18,8 @@ namespace go2_calibration {
         std::string cloud = "/utlidar/cloud";            // sensor_msgs/PointCloud2, lidar frame
         std::string cloud_base = "/utlidar/cloud_base";  // sensor_msgs/PointCloud2, the same points, body frame
         std::string body_state = "/sportmodestate";      // unitree_go/SportModeState, the body IMU
-        std::string request = "/api/sport/request";      // unitree_api/Request, sport commands (live only)
         std::string phase = "/calibration/phase";        // std_msgs/String, the current phase name
     };
-
-    // API ids of the Go2 sport service, as in Unitree's ros2_sport_client.h.
-    constexpr std::int64_t kBalanceStandApiId = 1002;
-    constexpr std::int64_t kStopMoveApiId = 1003;
-    constexpr std::int64_t kEulerApiId = 1007;
-    constexpr std::int64_t kMoveApiId = 1008;
-    constexpr std::int64_t kPoseApiId = 1028;
 
     std::int64_t to_nanoseconds(const builtin_interfaces::msg::Time &stamp);
 
@@ -42,8 +32,4 @@ namespace go2_calibration {
 
     // The body accelerometer, m/s^2, body frame: about +9.4 on z when the robot stands level.
     Eigen::Vector3d body_accel(const unitree_go::msg::SportModeState &state);
-
-    // The sport request for a command, as Unitree's SportClient builds it: Move and Euler carry
-    // {"x":...,"y":...,"z":...} as JSON, the others no parameter.
-    unitree_api::msg::Request to_request(const Command &command);
 }
