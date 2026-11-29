@@ -1,0 +1,16 @@
+# Style of the hand-written packages: 4 spaces, 120 columns, the body of a named namespace
+# indented, a function's opening brace on its own line.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+NamespaceIndentation: All
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+AlignAfterOpenBracket: AlwaysBreak
+SpacesBeforeTrailingComments: 2
+PointerAlignment: Right
+AllowShortFunctionsOnASingleLine: Empty
+AccessModifierOffset: -4
+IncludeBlocks: Preserve
+FixNamespaceComments: false

@@ -1,0 +1,3 @@
+# Tests do not indent namespace bodies.
+BasedOnStyle: InheritParentConfig
+NamespaceIndentation: None
