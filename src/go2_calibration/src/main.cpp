@@ -4,11 +4,7 @@
 #include "go2_calibration/live_source.hpp"
 #include "go2_calibration/messages.hpp"
 #include "go2_calibration/report.hpp"
-#include "go2_calibration/sequence.hpp"
 
-#include <atomic>
-#include <chrono>
-#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
@@ -20,27 +16,17 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <thread>
 
 #include <rclcpp/rclcpp.hpp>
 
 namespace {
-    constexpr int kCountdownS = 5;  // to step back from the robot, or to cancel with Ctrl-C
-
-    std::atomic<bool> stop_requested{false};
-
-    void on_signal(int)
-    {
-        stop_requested = true;
-    }
-
     struct Settings {
         std::string bag;  // empty: live run
         std::string output = "go2_calibration.yaml";
         std::string node_name = "go2_preprocessor";  // the node the parameter file is for
         std::size_t max_scans = 100;
+        double still_s = 30.0;  // live only: gyroscope bias, lidar mount, floor
         go2_calibration::Topics topics;
-        go2_calibration::SequenceSettings motion;
         go2_calibration::Limits limits;
     };
 
@@ -58,16 +44,13 @@ namespace {
         s.topics.cloud = node.declare_parameter("topics.cloud", s.topics.cloud);
         s.topics.cloud_base = node.declare_parameter("topics.cloud_base", s.topics.cloud_base);
         s.topics.body_state = node.declare_parameter("topics.body_state", s.topics.body_state);
-        s.topics.request = node.declare_parameter("topics.request", s.topics.request);
         s.topics.phase = node.declare_parameter("topics.phase", s.topics.phase);
 
-        s.motion.still_s = node.declare_parameter("motion.still_s", s.motion.still_s);
-        s.motion.pause_s = node.declare_parameter("motion.pause_s", s.motion.pause_s);
-        s.motion.spin_rate = node.declare_parameter("motion.spin_rate", s.motion.spin_rate);
-        s.motion.spin_turns = node.declare_parameter("motion.spin_turns", s.motion.spin_turns);
-        s.motion.tilt_angle = node.declare_parameter("motion.tilt_angle", s.motion.tilt_angle);
-        s.motion.tilt_frequency = node.declare_parameter("motion.tilt_frequency", s.motion.tilt_frequency);
-        s.motion.tilt_s = node.declare_parameter("motion.tilt_s", s.motion.tilt_s);
+        s.still_s = node.declare_parameter("still_s", s.still_s);
+        // written so that NaN fails too; under 10 s the gyroscope bias is too noisy.
+        if (!(s.still_s >= 10.0 && s.still_s <= 300.0)) {
+            throw std::invalid_argument("still_s = " + std::to_string(s.still_s) + " is outside [10, 300]");
+        }
 
         s.limits.min_matched_points = node.declare_parameter("limits.min_matched_points", s.limits.min_matched_points);
         s.limits.max_mount_error_mm = node.declare_parameter("limits.max_mount_error_mm", s.limits.max_mount_error_mm);
@@ -89,23 +72,6 @@ namespace {
         return out.str();
     }
 
-    // warns, then counts down; false if Ctrl-C came first.
-    bool countdown(double sequence_s)
-    {
-        std::cout << "THE ROBOT WILL MOVE BY ITSELF for about " << static_cast<int>(sequence_s)
-                  << " s: turns and body tilts. It must stand on a flat floor with 1 m clear around it.\n";
-        for (int s = kCountdownS; s > 0; --s) {
-            std::cout << "starting in " << s << " s, Ctrl-C cancels" << std::endl;
-            for (int i = 0; i < 10; ++i) {
-                if (stop_requested) {
-                    return false;
-                }
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            }
-        }
-        return true;
-    }
-
     std::string describe(go2_calibration::LiveResult result)
     {
         switch (result) {
@@ -113,10 +79,8 @@ namespace {
             return "completed";
         case go2_calibration::LiveResult::no_data:
             return "a sensor topic is silent: is the robot on and ~/unitree_ros2/setup.sh sourced?";
-        case go2_calibration::LiveResult::robot_silent:
-            return "the robot stopped sending its state: robot stopped";
         case go2_calibration::LiveResult::stopped:
-            return "stopped by request: robot stopped";
+            return "cancelled";
         }
         return "unknown";
     }
@@ -131,13 +95,8 @@ namespace {
         go2_calibration::CalibrationBuffer buffer(settings.max_scans);
         std::string source = settings.bag;
         if (settings.bag.empty()) {
-            // checks the motion settings before anything moves.
-            const auto phases = go2_calibration::build_sequence(settings.motion);
-            if (!countdown(go2_calibration::total_duration_s(phases))) {
-                std::cerr << "cancelled, nothing moved\n";
-                return 1;
-            }
-            const auto result = go2_calibration::run_live(*node, settings.topics, phases, buffer, stop_requested);
+            std::cout << "the robot must stand still on a flat floor for " << settings.still_s << " s\n";
+            const auto result = go2_calibration::run_live(*node, settings.topics, settings.still_s, buffer);
             if (result != go2_calibration::LiveResult::completed) {
                 std::cerr << "error: live run: " << describe(result) << '\n';
                 return 1;
@@ -174,11 +133,6 @@ namespace {
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
-    // rclcpp's own Ctrl-C handler would shut ROS down at once, before a turning robot gets
-    // StopMove: run_live() watches stop_requested instead and stops the robot first.
-    rclcpp::uninstall_signal_handlers();
-    std::signal(SIGINT, on_signal);
-    std::signal(SIGTERM, on_signal);
 
     int exit_code = 1;
     try {
