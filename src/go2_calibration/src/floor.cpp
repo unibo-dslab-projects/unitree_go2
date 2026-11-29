@@ -56,7 +56,7 @@ namespace go2_calibration {
                     return std::abs(normal.dot(point) + distance) < search.tolerance;
                 }));
             if (!best || inliers > best->inliers) {
-                best = Plane{normal, distance, inliers, sample.size()};
+                best = Plane{normal, distance, inliers};
             }
         }
         if (!best) {

@@ -13,7 +13,6 @@ namespace go2_calibration {
         Eigen::Vector3d normal = Eigen::Vector3d::UnitZ();
         double distance = 0.0;  // from the origin, metres
         std::size_t inliers = 0;
-        std::size_t checked = 0;  // points tested: a random subset of large clouds
     };
 
     struct FloorSearch {
