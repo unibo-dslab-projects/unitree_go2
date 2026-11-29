@@ -57,7 +57,6 @@ namespace {
 
         s.topics.cloud = node.declare_parameter("topics.cloud", s.topics.cloud);
         s.topics.cloud_base = node.declare_parameter("topics.cloud_base", s.topics.cloud_base);
-        s.topics.imu = node.declare_parameter("topics.imu", s.topics.imu);
         s.topics.body_state = node.declare_parameter("topics.body_state", s.topics.body_state);
         s.topics.request = node.declare_parameter("topics.request", s.topics.request);
         s.topics.phase = node.declare_parameter("topics.phase", s.topics.phase);
@@ -73,10 +72,7 @@ namespace {
         s.limits.min_matched_points = node.declare_parameter("limits.min_matched_points", s.limits.min_matched_points);
         s.limits.max_mount_error_mm = node.declare_parameter("limits.max_mount_error_mm", s.limits.max_mount_error_mm);
         s.limits.max_floor_tilt_deg = node.declare_parameter("limits.max_floor_tilt_deg", s.limits.max_floor_tilt_deg);
-        s.limits.max_gyro_error = node.declare_parameter("limits.max_gyro_error", s.limits.max_gyro_error);
-        s.limits.min_axis_spread = node.declare_parameter("limits.min_axis_spread", s.limits.min_axis_spread);
         s.limits.max_still_noise = node.declare_parameter("limits.max_still_noise", s.limits.max_still_noise);
-        s.limits.max_leak = node.declare_parameter("limits.max_leak", s.limits.max_leak);
         s.limits.max_accel_scale_error =
             node.declare_parameter("limits.max_accel_scale_error", s.limits.max_accel_scale_error);
         s.limits.max_body_tilt_deg = node.declare_parameter("limits.max_body_tilt_deg", s.limits.max_body_tilt_deg);

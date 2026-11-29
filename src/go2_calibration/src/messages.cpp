@@ -35,12 +35,6 @@ namespace go2_calibration {
         return static_cast<std::int64_t>(stamp.sec) * kNanosecondsPerSecond + stamp.nanosec;
     }
 
-    Eigen::Vector3d to_eigen(const geometry_msgs::msg::Vector3 &vector)
-    {
-        // casting vector to eigen in order to allow to perform operation on them
-        return Eigen::Vector3d(vector.x, vector.y, vector.z);
-    }
-
     std::vector<ScanPoint> to_scan_points(const sensor_msgs::msg::PointCloud2 &cloud)
     {
         std::vector<ScanPoint> points;

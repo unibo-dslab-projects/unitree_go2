@@ -31,30 +31,6 @@ namespace go2_calibration {
     }
     }  // namespace
 
-    /// Compute the best rotation fit between two sets of 3D vectors using the Kabsch algorithm.
-    RotationFit fit_rotation(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
-    {
-        check_pairs(from, to);
-
-        // compute covariance matrix
-        Eigen::Matrix3d covariance = Eigen::Matrix3d::Zero();
-        for (std::size_t i = 0; i < from.size(); ++i) {
-            covariance += from[i] * to[i].transpose();
-        }
-
-        RotationFit fit;
-        fit.rotation = best_rotation(covariance);
-        fit.samples = from.size();
-
-        double squared_sum = 0.0;
-        for (std::size_t i = 0; i < from.size(); ++i) {
-            squared_sum += (to[i] - fit.rotation * from[i]).squaredNorm();
-        }
-        fit.rms = std::sqrt(squared_sum / static_cast<double>(from.size()));
-
-        return fit;
-    }
-
     RigidFit fit_rigid(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
     {
         check_pairs(from, to);

@@ -1,4 +1,4 @@
-// Unit tests for fit_rotation(), fit_rigid() and angle_between_deg().
+// Unit tests for fit_rigid() and angle_between_deg().
 #include "go2_calibration/fitting.hpp"
 
 #include <gtest/gtest.h>
@@ -47,37 +47,25 @@ std::vector<Eigen::Vector3d> transformed(
     return result;
 }
 
-TEST(FitRotation, RecoversAKnownRotation)
-{
-    const std::vector<Eigen::Vector3d> from = spread_vectors();
-
-    const RotationFit fit = fit_rotation(from, transformed(from, go2_lidar_to_body()));
-
-    EXPECT_LT(angle_between_deg(fit.rotation, go2_lidar_to_body()), kAngleToleranceDeg);
-    EXPECT_NEAR(fit.rms, 0.0, 1e-12);
-    EXPECT_EQ(fit.samples, from.size());
-}
-
 // A mirror image (z flipped) is no rotation: the fit must still return a proper rotation
 // (determinant +1) and show the mismatch in rms. A plain SVD without the sign fix fails this.
-TEST(FitRotation, NeverReturnsAMirrorImage)
+TEST(FitRigid, NeverReturnsAMirrorImage)
 {
     const std::vector<Eigen::Vector3d> from = spread_vectors();
     const Eigen::Matrix3d mirror = Eigen::Vector3d(1.0, 1.0, -1.0).asDiagonal();
 
-    const RotationFit fit = fit_rotation(from, transformed(from, mirror));
+    const RigidFit fit = fit_rigid(from, transformed(from, mirror));
 
     EXPECT_NEAR(fit.rotation.determinant(), 1.0, 1e-9);
     EXPECT_GT(fit.rms, 0.1);
 }
 
-TEST(FitRotation, RejectsUnequalOrTooFewPairs)
+TEST(FitRigid, RejectsUnequalOrTooFewPairs)
 {
     const std::vector<Eigen::Vector3d> two = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}};
     const std::vector<Eigen::Vector3d> three = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
 
-    EXPECT_THROW(fit_rotation(two, two), std::invalid_argument);
-    EXPECT_THROW(fit_rotation(three, two), std::invalid_argument);
+    EXPECT_THROW(fit_rigid(two, two), std::invalid_argument);
     EXPECT_THROW(fit_rigid(three, two), std::invalid_argument);
 }
 

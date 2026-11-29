@@ -10,7 +10,6 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(builtin_interfaces REQUIRED)
-find_package(geometry_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
 find_package(rosbag2_storage REQUIRED)
@@ -20,7 +19,7 @@ find_package(unitree_api REQUIRED)
 find_package(unitree_go REQUIRED)
 
 set(ros_dependencies
-    builtin_interfaces geometry_msgs rclcpp rosbag2_cpp rosbag2_storage sensor_msgs std_msgs unitree_api unitree_go)
+    builtin_interfaces rclcpp rosbag2_cpp rosbag2_storage sensor_msgs std_msgs unitree_api unitree_go)
 
 # The calibration itself, without ROS: motion sequence, buffer, fits, checks and report.
 add_library(go2_calibration_core STATIC

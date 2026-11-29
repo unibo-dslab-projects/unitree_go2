@@ -105,19 +105,19 @@ sensor_msgs::msg::PointCloud2 cloud(std::int32_t stamp_s)
 }
 
 // A still part with one scan and its copy, then a turning part, as a live run records them.
+// Older runs also recorded the lidar IMU, which must be ignored.
 void write_run(BagWriter &bag, const Topics &topics, bool with_phase)
 {
     if (with_phase) {
         bag.write(topics.phase, "std_msgs/msg/String", phase("still"), 1);
     }
-    bag.write(topics.imu, "sensor_msgs/msg/Imu", imu(0.1, 0.2, 0.3), 2);
+    bag.write("/utlidar/imu", "sensor_msgs/msg/Imu", imu(0.1, 0.2, 0.3), 2);
     bag.write(topics.body_state, "unitree_go/msg/SportModeState", body(9.0F, 9.0F, 9.0F), 3);
     bag.write(topics.cloud, "sensor_msgs/msg/PointCloud2", cloud(100), 4);
     bag.write(topics.cloud_base, "sensor_msgs/msg/PointCloud2", cloud(100), 5);
     if (with_phase) {
         bag.write(topics.phase, "std_msgs/msg/String", phase("spin_left"), 6);
     }
-    bag.write(topics.imu, "sensor_msgs/msg/Imu", imu(1.0, 0.0, 0.0), 7);
     bag.write(topics.body_state, "unitree_go/msg/SportModeState", body(1.0F, 2.0F, 3.0F), 8);
 }
 
@@ -135,19 +135,12 @@ TEST(ReadBag, ReplaysEveryTopicThroughThePhases)
     std::filesystem::remove_all(path);
 
     const CalibrationData &data = buffer.data();
-    ASSERT_EQ(data.still_gyro.size(), 1U);
-    EXPECT_TRUE(data.still_gyro[0].isApprox(Eigen::Vector3d(0.1, 0.2, 0.3)));
     ASSERT_EQ(data.still_body_gyro.size(), 1U);
     EXPECT_TRUE(data.still_body_gyro[0].isApprox(Eigen::Vector3d(9.0, 9.0, 9.0)));
     ASSERT_EQ(data.still_body_accel.size(), 1U);
     EXPECT_TRUE(data.still_body_accel[0].isApprox(Eigen::Vector3d(0.0, 0.0, 9.5)));
     EXPECT_EQ(data.scans, 1U);
     EXPECT_EQ(data.lidar_points.size(), 2U);
-    ASSERT_EQ(data.moving_lidar_gyro.size(), 1U);
-    EXPECT_EQ(data.moving_lidar_gyro[0].time_ns, 7);  // the bag's receive time
-    ASSERT_EQ(data.moving_body_gyro.size(), 1U);
-    EXPECT_EQ(data.moving_body_gyro[0].time_ns, 8);
-    EXPECT_TRUE(data.moving_body_gyro[0].value.isApprox(Eigen::Vector3d(1.0, 2.0, 3.0)));
 }
 
 // Without the phase, nothing says which samples were still: the bag cannot be used.

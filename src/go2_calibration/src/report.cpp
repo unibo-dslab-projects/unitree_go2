@@ -61,16 +61,6 @@ namespace go2_calibration {
             "body_imu accel: mean " + vector_text(c.body_accel.mean, 3) + " m/s^2, |a| " +
                 number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4) + ", gravity " +
                 number(c.body_tilt_deg, 2) + " deg from +z",
-            "lidar IMU, not used by go2_preprocessor:",
-            "imu_to_body: " + std::to_string(c.imu_to_body.fit.samples) + " turning samples, error rms " +
-                number(c.imu_to_body.fit.rms, 4) + " rad/s, lag " +
-                number(static_cast<double>(c.imu_to_body.lag_ns) / 1e6, 0) + " ms, axis spread " +
-                number(c.axis_spread, 3) + ", " + number(c.imu_to_lidar_deg, 2) + " deg from lidar_to_body",
-            "gyro_bias: " + std::to_string(c.gyro_bias.samples) + " samples, mean " + vector_text(c.gyro_bias.mean, 6) +
-                " rad/s, noise std " + vector_text(c.gyro_bias.std_dev, 6) + " rad/s",
-            "gyro_leak left: z_to_x " + number(c.leak.z_to_x, 4) + ", z_to_y " + number(c.leak.z_to_y, 4) +
-                " (near 0: the rotation explains the cross-talk)",
-            "gravity after imu_to_body: " + number(c.gravity_tilt_deg, 2) + " deg from +z",
             "checks:",
         };
         for (const Check &check : c.checks) {

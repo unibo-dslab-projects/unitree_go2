@@ -5,7 +5,6 @@
 #include <optional>
 #include <string>
 
-#include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <std_msgs/msg/string.hpp>
 
@@ -15,7 +14,7 @@ namespace go2_calibration {
     constexpr double kRateHz = 50.0;
     // spin_some() takes one message per subscription, and a sample is stamped when its callback
     // runs: spinning at 50 Hz kept 1 IMU sample in 5, each one the oldest of a full queue (about
-    // 0.4 s late). So the sequence spins far faster than the IMUs (250 and 300 Hz) and commands at 50 Hz.
+    // 0.4 s late). So the sequence spins far faster than the body IMU (about 300 Hz) and commands at 50 Hz.
     constexpr double kSpinRateHz = 1000.0;
     constexpr double kWaitForTopicsS = 5.0;
     constexpr double kBodySilentS = 0.5;
@@ -28,25 +27,17 @@ namespace go2_calibration {
         rclcpp::Node &node, const Topics &topics, const std::vector<Phase> &phases, CalibrationBuffer &buffer,
         const std::atomic<bool> &stop_requested)
     {
-        // steady time for the sequence, which must not stretch if the system clock is set; receive
-        // time on the ROS clock for the samples, as a bag stores them.
+        // steady time for the sequence, which must not stretch if the system clock is set.
         rclcpp::Clock steady(RCL_STEADY_TIME);
         const auto seconds_since = [&steady](const rclcpp::Time &time) { return (steady.now() - time).seconds(); };
-        const auto receive_ns = [&node]() { return node.now().nanoseconds(); };
         std::map<std::string, rclcpp::Time> last_seen;  // sensor topic -> steady time of its last message
 
         // 1. subscriptions fill the buffer; publishers drive the robot and name the phase.
         const auto qos = rclcpp::SensorDataQoS().keep_last(kQueueSize); // settings for sensors, how much data to keep
-        const auto imu_subscription = node.create_subscription<sensor_msgs::msg::Imu>(
-            topics.imu, qos, [&](sensor_msgs::msg::Imu::ConstSharedPtr message) {
-                last_seen[topics.imu] = steady.now();
-                buffer.add_lidar_imu(
-                    receive_ns(), to_eigen(message->angular_velocity), to_eigen(message->linear_acceleration));
-            });
         const auto body_subscription = node.create_subscription<unitree_go::msg::SportModeState>(
             topics.body_state, qos, [&](unitree_go::msg::SportModeState::ConstSharedPtr message) {
                 last_seen[topics.body_state] = steady.now();
-                buffer.add_body_imu(receive_ns(), body_gyro(*message), body_accel(*message));
+                buffer.add_body_imu(body_gyro(*message), body_accel(*message));
             });
         // callback for cloud messages, converts to scan points and adds to buffer
         const auto on_cloud = [&](const std::string &topic, bool body_frame) {
@@ -89,7 +80,7 @@ namespace go2_calibration {
 
         // 2. every sensor topic must be alive before anything moves.
         const rclcpp::Time created = steady.now();
-        for (const std::string &topic : {topics.cloud, topics.cloud_base, topics.imu, topics.body_state}) {
+        for (const std::string &topic : {topics.cloud, topics.cloud_base, topics.body_state}) {
             // wait for the topic to start receiving messages (if I received it once, it must be alive)
             while (last_seen.count(topic) == 0) {
                 if (stop_requested) {

@@ -17,23 +17,11 @@ namespace go2_calibration {
         waiting_body_.clear();
     }
 
-    void CalibrationBuffer::add_lidar_imu(std::int64_t time_ns, const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
-    {
-        if (use_ == Use::still) {
-            data_.still_gyro.push_back(gyro);
-            data_.still_accel.push_back(accel);
-        } else if (use_ == Use::moving) {
-            data_.moving_lidar_gyro.push_back(TimedVector{time_ns, gyro});
-        }
-    }
-
-    void CalibrationBuffer::add_body_imu(std::int64_t time_ns, const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
+    void CalibrationBuffer::add_body_imu(const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
     {
         if (use_ == Use::still) {
             data_.still_body_gyro.push_back(gyro);
             data_.still_body_accel.push_back(accel);
-        } else if (use_ == Use::moving) {
-            data_.moving_body_gyro.push_back(TimedVector{time_ns, gyro});
         }
     }
 
