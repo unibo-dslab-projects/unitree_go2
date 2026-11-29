@@ -1,4 +1,4 @@
-// Unit tests for use_of(), check_settings(), build_sequence(), total_duration_s() and setpoint_at().
+// Unit tests for check_settings(), build_sequence(), total_duration_s() and setpoint_at().
 #include "go2_calibration/sequence.hpp"
 
 #include <gtest/gtest.h>
@@ -31,23 +31,6 @@ double start_of(const std::vector<Phase> &phases, std::size_t index)
         start += phases[i].duration_s;
     }
     return start;
-}
-
-TEST(UseOf, MapsPhaseNamesToTheirUse)
-{
-    EXPECT_EQ(use_of("still"), Use::still);
-    EXPECT_EQ(use_of("spin_left"), Use::moving);
-    EXPECT_EQ(use_of("spin_right"), Use::moving);
-    EXPECT_EQ(use_of("tilt_pitch"), Use::moving);
-    EXPECT_EQ(use_of("tilt_roll"), Use::moving);
-    EXPECT_EQ(use_of("pause"), Use::none);
-    EXPECT_EQ(use_of("pose_on"), Use::none);
-    EXPECT_EQ(use_of("pose_off"), Use::none);
-    EXPECT_EQ(use_of("balance_stand"), Use::none);
-    EXPECT_EQ(use_of("level"), Use::none);
-    EXPECT_EQ(use_of("waiting"), Use::none);
-    EXPECT_EQ(use_of("stopping"), Use::none);
-    EXPECT_EQ(use_of(""), Use::none);
 }
 
 TEST(BuildSequence, DefaultIsStillThenTiltsThenSpins)

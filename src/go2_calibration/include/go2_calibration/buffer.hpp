@@ -1,7 +1,5 @@
 #pragma once
 
-#include "go2_calibration/sequence.hpp"
-
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -53,7 +51,7 @@ namespace go2_calibration {
 
         std::size_t max_scans_;
         std::string phase_;
-        Use use_ = Use::none;
+        bool is_still_ = false;  // only the "still" phase feeds the fits
         CalibrationData data_;
         // Scans waiting for their copy, by stamp; cleared on every phase change.
         std::map<std::int64_t, std::vector<ScanPoint>> waiting_lidar_;

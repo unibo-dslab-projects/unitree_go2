@@ -21,11 +21,6 @@ namespace go2_calibration {
             }
         }
 
-        bool starts_with(const std::string &text, const std::string &prefix)
-        {
-            return text.rfind(prefix, 0) == 0;
-        }
-
         Phase still(const std::string &name, double duration_s)
         {
             Phase phase;
@@ -59,17 +54,6 @@ namespace go2_calibration {
             return phase;
         }
     }  // namespace
-
-    Use use_of(const std::string &phase_name)
-    {
-        if (phase_name == "still") {
-            return Use::still;
-        }
-        if (starts_with(phase_name, "spin_") || starts_with(phase_name, "tilt_")) {
-            return Use::moving;
-        }
-        return Use::none;
-    }
 
     /// Validates the user's parameter before any motion sequence is built
     void check_settings(const SequenceSettings &settings)

@@ -41,7 +41,7 @@ namespace go2_calibration {
     constexpr double kMaxTiltFrequency = 1.0;  // Hz
 
     struct Phase {
-        std::string name;  // published on the phase topic; use_of() reads it back
+        std::string name;  // published on the phase topic; the buffer reads it back
         double duration_s = 0.0;
         Action action = Action::stop_move;
         double yaw_rate = 0.0;  // move, rad/s
@@ -50,17 +50,6 @@ namespace go2_calibration {
         double pitch_amplitude = 0.0;
         double frequency = 0.0;
     };
-
-    // what the samples of a phase are for.
-    enum class Use {
-        none,    // transitions: dropped
-        still,   // robot still: bias, lidar mount, floor
-        moving,  // robot turning or tilting: IMU rotation, leak
-    };
-
-    // "still" is still; names starting with "spin_" or "tilt_" are moving; anything else is none.
-    // The bag source only sees phase names, so this is the one place that maps them.
-    Use use_of(const std::string &phase_name);
 
     // throws std::invalid_argument naming the first setting outside its range.
     void check_settings(const SequenceSettings &settings);
