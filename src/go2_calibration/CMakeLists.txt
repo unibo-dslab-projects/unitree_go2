@@ -20,7 +20,7 @@ find_package(unitree_go REQUIRED)
 set(ros_dependencies
     builtin_interfaces rclcpp rosbag2_cpp rosbag2_storage sensor_msgs std_msgs unitree_go)
 
-# The calibration itself, without ROS: motion sequence, buffer, fits, checks and report.
+# The calibration itself, without ROS: buffer, fits, checks and report.
 add_library(go2_calibration_core STATIC
     src/buffer.cpp
     src/calibrate.cpp
@@ -28,7 +28,6 @@ add_library(go2_calibration_core STATIC
     src/floor.cpp
     src/imu_fit.cpp
     src/report.cpp
-    src/sequence.cpp
 )
 target_include_directories(go2_calibration_core PUBLIC include)
 target_link_libraries(go2_calibration_core PUBLIC Eigen3::Eigen)
@@ -60,7 +59,6 @@ if(BUILD_TESTING)
     test/imu_fit.cpp
     test/messages.cpp
     test/report.cpp
-    test/sequence.cpp
   )
   target_link_libraries(test_go2_calibration go2_calibration_ros)
   ament_target_dependencies(test_go2_calibration ${ros_dependencies})
