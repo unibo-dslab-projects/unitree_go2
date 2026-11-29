@@ -45,7 +45,6 @@ namespace go2_calibration {
         ++data_.scans;
     }
 
-    /// Returns if the buffer wants more scans, i.e. it is still calibrating.
     bool CalibrationBuffer::wants_scans() const
     {
         return is_still_ && data_.scans < max_scans_;

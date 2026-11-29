@@ -14,11 +14,9 @@
 namespace go2_calibration {
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
-
 double radians(double degrees)
 {
-    return degrees * kPi / 180.0;
+    return degrees * EIGEN_PI / 180.0;
 }
 
 // Our Go2's lidar: R_y(165 deg) R_z(-123 deg), 0.282 m ahead of the body origin.

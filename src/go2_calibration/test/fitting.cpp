@@ -12,13 +12,12 @@
 namespace go2_calibration {
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
 // angle_between_deg() takes an arc cosine, which turns rounding of 1e-16 into about 1e-6 deg.
 constexpr double kAngleToleranceDeg = 1e-4;
 
 double radians(double degrees)
 {
-    return degrees * kPi / 180.0;
+    return degrees * EIGEN_PI / 180.0;
 }
 
 // The lidar-to-body rotation of our Go2, from the firmware's own transform (2026-09-28 bags):
@@ -84,7 +83,7 @@ TEST(FitRigid, RecoversRotationAndTranslation)
 
 TEST(AngleBetween, QuarterTurnIsNinetyDegrees)
 {
-    const Eigen::Matrix3d quarter = Eigen::AngleAxisd(kPi / 2.0, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    const Eigen::Matrix3d quarter = Eigen::AngleAxisd(EIGEN_PI / 2.0, Eigen::Vector3d::UnitZ()).toRotationMatrix();
 
     EXPECT_NEAR(angle_between_deg(Eigen::Matrix3d::Identity(), quarter), 90.0, 1e-9);
     EXPECT_NEAR(angle_between_deg(quarter, quarter), 0.0, kAngleToleranceDeg);

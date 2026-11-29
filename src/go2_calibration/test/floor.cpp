@@ -12,13 +12,12 @@
 namespace go2_calibration {
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
 constexpr double kAngleToleranceDeg = 1e-4;  // arc cosine of rounding, see test/fitting.cpp
 
 Eigen::Matrix3d go2_lidar_to_body()
 {
-    return (Eigen::AngleAxisd(165.0 * kPi / 180.0, Eigen::Vector3d::UnitY()) *
-            Eigen::AngleAxisd(-123.0 * kPi / 180.0, Eigen::Vector3d::UnitZ()))
+    return (Eigen::AngleAxisd(165.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitY()) *
+            Eigen::AngleAxisd(-123.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()))
         .toRotationMatrix();
 }
 

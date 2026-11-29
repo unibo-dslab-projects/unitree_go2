@@ -11,7 +11,6 @@
 
 namespace go2_calibration {
     namespace {
-        constexpr double kPi = 3.14159265358979323846;
         constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
     }  // namespace
 
@@ -90,7 +89,7 @@ namespace go2_calibration {
     double tilt_from_up_deg(const Eigen::Vector3d &direction)
     {
         const double cosine = std::clamp(direction.normalized().z(), -1.0, 1.0);
-        return std::acos(cosine) * 180.0 / kPi;
+        return std::acos(cosine) * 180.0 / EIGEN_PI;
     }
 
     RangeOffset fit_range_offset(const std::vector<Eigen::Vector3d> &points, const Plane &plane, double band)

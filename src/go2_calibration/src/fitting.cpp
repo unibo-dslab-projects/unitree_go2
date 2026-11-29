@@ -9,8 +9,6 @@
 
 namespace go2_calibration {
     namespace {
-        constexpr double kPi = 3.14159265358979323846;
-
         void check_pairs(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
         {
             if (from.size() != to.size()) {
@@ -37,7 +35,6 @@ namespace go2_calibration {
         const double count = static_cast<double>(from.size());
 
         // the translation only moves the centroids, so the rotation is fitted on centred points.
-        // a translation is a rigid body transformation that does not change the orientation (offset).
         Eigen::Vector3d from_centroid = Eigen::Vector3d::Zero();
         Eigen::Vector3d to_centroid = Eigen::Vector3d::Zero();
         for (std::size_t i = 0; i < from.size(); ++i) {
@@ -72,6 +69,6 @@ namespace go2_calibration {
     {
         // a rotation by angle x has trace 1 + 2 cos(x); the clamp absorbs rounding just past +-1.
         const double cosine = std::clamp(((a.transpose() * b).trace() - 1.0) / 2.0, -1.0, 1.0);
-        return std::acos(cosine) * 180.0 / kPi;
+        return std::acos(cosine) * 180.0 / EIGEN_PI;
     }
 }
