@@ -10,17 +10,17 @@
 
 namespace go2_calibration {
     namespace {
-    // unitree's examples repeat motion commands in a loop; 50 Hz keeps Move and Euler smooth.
-    constexpr double kRateHz = 50.0;
-    // spin_some() takes one message per subscription, and a sample is stamped when its callback
-    // runs: spinning at 50 Hz kept 1 IMU sample in 5, each one the oldest of a full queue (about
-    // 0.4 s late). So the sequence spins far faster than the body IMU (about 300 Hz) and commands at 50 Hz.
-    constexpr double kSpinRateHz = 1000.0;
-    constexpr double kWaitForTopicsS = 5.0;
-    constexpr double kBodySilentS = 0.5;
-    constexpr double kStopMoveS = 0.5;
-    // room for far more than a slow spin, while a cloud is converted (the body state comes at about 300 Hz).
-    constexpr std::size_t kQueueSize = 100;
+        // unitree's examples repeat motion commands in a loop; 50 Hz keeps Move and Euler smooth.
+        constexpr double kRateHz = 50.0;
+        // spin_some() takes one message per subscription, and a sample is stamped when its callback
+        // runs: spinning at 50 Hz kept 1 IMU sample in 5, each one the oldest of a full queue (about
+        // 0.4 s late). So the sequence spins far faster than the body IMU (about 300 Hz) and commands at 50 Hz.
+        constexpr double kSpinRateHz = 1000.0;
+        constexpr double kWaitForTopicsS = 5.0;
+        constexpr double kBodySilentS = 0.5;
+        constexpr double kStopMoveS = 0.5;
+        // room for far more than a slow spin, while a cloud is converted (the body state comes at about 300 Hz).
+        constexpr std::size_t kQueueSize = 100;
     }  // namespace
 
     LiveResult run_live(
@@ -33,7 +33,7 @@ namespace go2_calibration {
         std::map<std::string, rclcpp::Time> last_seen;  // sensor topic -> steady time of its last message
 
         // 1. subscriptions fill the buffer; publishers drive the robot and name the phase.
-        const auto qos = rclcpp::SensorDataQoS().keep_last(kQueueSize); // settings for sensors, how much data to keep
+        const auto qos = rclcpp::SensorDataQoS().keep_last(kQueueSize);  // settings for sensors, how much data to keep
         const auto body_subscription = node.create_subscription<unitree_go::msg::SportModeState>(
             topics.body_state, qos, [&](unitree_go::msg::SportModeState::ConstSharedPtr message) {
                 last_seen[topics.body_state] = steady.now();
@@ -48,12 +48,13 @@ namespace go2_calibration {
                 }
             };
         };
-        const auto cloud_subscription = node.create_subscription<sensor_msgs::msg::PointCloud2>(
-            topics.cloud, qos, on_cloud(topics.cloud, false));
+        const auto cloud_subscription =
+            node.create_subscription<sensor_msgs::msg::PointCloud2>(topics.cloud, qos, on_cloud(topics.cloud, false));
         const auto cloud_base_subscription = node.create_subscription<sensor_msgs::msg::PointCloud2>(
             topics.cloud_base, qos, on_cloud(topics.cloud_base, true));
-        const auto request_publisher = node.create_publisher<unitree_api::msg::Request>(topics.request, 10); // motion controller commands
-        const auto phase_publisher = node.create_publisher<std_msgs::msg::String>(topics.phase, 10); // phase name
+        const auto request_publisher =
+            node.create_publisher<unitree_api::msg::Request>(topics.request, 10);  // motion controller commands
+        const auto phase_publisher = node.create_publisher<std_msgs::msg::String>(topics.phase, 10);  // phase name
 
         // rclcpp object that executes callbacks
         rclcpp::executors::SingleThreadedExecutor executor;
@@ -129,8 +130,7 @@ namespace go2_calibration {
                     }
                     // a mode switch is asked once; motion commands are repeated on every command tick.
                     const bool is_mode_switch = phase.action == Action::balance_stand ||
-                                                phase.action == Action::pose_on ||
-                                                phase.action == Action::pose_off;
+                                                phase.action == Action::pose_on || phase.action == Action::pose_off;
                     if (!is_mode_switch || new_phase) {
                         send(setpoint->command);
                     }

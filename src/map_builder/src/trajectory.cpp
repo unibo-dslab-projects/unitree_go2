@@ -5,7 +5,7 @@
 namespace map_builder {
     namespace {
         constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
-    } // namespace
+    }  // namespace
 
     bool Trajectory::add(const Pose &pose)
     {
@@ -26,9 +26,8 @@ namespace map_builder {
         out << std::fixed << std::setprecision(6);
         for (const auto &pose : poses_) {
             out << pose.stamp_ns / kNanosecondsPerSecond << "." << std::setw(9) << std::setfill('0')
-                << pose.stamp_ns % kNanosecondsPerSecond << std::setfill(' ') << ' '
-                << pose.x << " " << pose.y << " " << pose.z << " "
-                << pose.qx << " " << pose.qy << " " << pose.qz << " " << pose.qw << "\n";
+                << pose.stamp_ns % kNanosecondsPerSecond << std::setfill(' ') << ' ' << pose.x << " " << pose.y << " "
+                << pose.z << " " << pose.qx << " " << pose.qy << " " << pose.qz << " " << pose.qw << "\n";
         }
     }
-} // namespace map_builder
+}  // namespace map_builder

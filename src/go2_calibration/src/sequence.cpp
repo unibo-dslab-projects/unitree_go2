@@ -7,57 +7,57 @@
 
 namespace go2_calibration {
     namespace {
-    constexpr double kPi = 3.14159265358979323846;
-    constexpr double kModeSwitchS = 1.0;  // the state code changes within 10 ms; margin to settle
-    constexpr double kLevelS = 2.0;         // body back to level before the last pause
+        constexpr double kPi = 3.14159265358979323846;
+        constexpr double kModeSwitchS = 1.0;  // the state code changes within 10 ms; margin to settle
+        constexpr double kLevelS = 2.0;       // body back to level before the last pause
 
-    // Written so that NaN fails too: every comparison with NaN is false.
-    void check_range(const char *name, double value, double min, double max)
-    {
-        if (!(value >= min && value <= max)) {
-            throw std::invalid_argument(
-                std::string(name) + " = " + std::to_string(value) + " is outside [" + std::to_string(min) + ", " +
-                std::to_string(max) + "]");
+        // Written so that NaN fails too: every comparison with NaN is false.
+        void check_range(const char *name, double value, double min, double max)
+        {
+            if (!(value >= min && value <= max)) {
+                throw std::invalid_argument(
+                    std::string(name) + " = " + std::to_string(value) + " is outside [" + std::to_string(min) + ", " +
+                    std::to_string(max) + "]");
+            }
         }
-    }
 
-    bool starts_with(const std::string &text, const std::string &prefix)
-    {
-        return text.rfind(prefix, 0) == 0;
-    }
+        bool starts_with(const std::string &text, const std::string &prefix)
+        {
+            return text.rfind(prefix, 0) == 0;
+        }
 
-    Phase still(const std::string &name, double duration_s)
-    {
-        Phase phase;
-        phase.name = name;
-        phase.duration_s = duration_s;
-        return phase;
-    }
+        Phase still(const std::string &name, double duration_s)
+        {
+            Phase phase;
+            phase.name = name;
+            phase.duration_s = duration_s;
+            return phase;
+        }
 
-    Phase spin(const std::string &name, double duration_s, double yaw_rate)
-    {
-        Phase phase = still(name, duration_s);
-        phase.action = Action::move;
-        phase.yaw_rate = yaw_rate;
-        return phase;
-    }
+        Phase spin(const std::string &name, double duration_s, double yaw_rate)
+        {
+            Phase phase = still(name, duration_s);
+            phase.action = Action::move;
+            phase.yaw_rate = yaw_rate;
+            return phase;
+        }
 
-    Phase mode_switch(const std::string &name, Action action)
-    {
-        Phase phase = still(name, kModeSwitchS);
-        phase.action = action;
-        return phase;
-    }
+        Phase mode_switch(const std::string &name, Action action)
+        {
+            Phase phase = still(name, kModeSwitchS);
+            phase.action = action;
+            return phase;
+        }
 
-    Phase tilt(const std::string &name, double duration_s, double roll, double pitch, double frequency)
-    {
-        Phase phase = still(name, duration_s);
-        phase.action = Action::euler;
-        phase.roll_amplitude = roll;
-        phase.pitch_amplitude = pitch;
-        phase.frequency = frequency;
-        return phase;
-    }
+        Phase tilt(const std::string &name, double duration_s, double roll, double pitch, double frequency)
+        {
+            Phase phase = still(name, duration_s);
+            phase.action = Action::euler;
+            phase.roll_amplitude = roll;
+            phase.pitch_amplitude = pitch;
+            phase.frequency = frequency;
+            return phase;
+        }
     }  // namespace
 
     Use use_of(const std::string &phase_name)

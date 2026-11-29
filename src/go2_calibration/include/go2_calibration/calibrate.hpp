@@ -16,7 +16,7 @@ namespace go2_calibration {
         double min_matched_points = 1000.0;  // lidar points paired with their copy (151577)
         double max_mount_error_mm = 1.0;     // lidar_to_body error rms: the firmware's own copy (0.000)
         double max_floor_tilt_deg = 2.0;     // floor normal after lidar_to_body against +z (0.75)
-        double max_still_noise = 0.02;       // stillness: largest std of the body gyroscope, rad/s (0.010 on 2026-10-19)
+        double max_still_noise = 0.02;  // stillness: largest std of the body gyroscope, rad/s (0.010 on 2026-10-19)
         double max_accel_scale_error = 0.1;  // |accel_scale - 1| of the body IMU (0.04 on 2026-10-19)
         double max_body_tilt_deg = 5.0;      // body IMU gravity against +z, robot standing (1.2 on 2026-10-19)
     };

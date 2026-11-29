@@ -5,43 +5,43 @@
 
 namespace go2_calibration {
     namespace {
-    // Always with a decimal point and never in scientific notation: the ROS parameter parser reads
-    // "1" as an integer and "1e-05" as a string, and an array must not mix types.
-    std::string number(double value, int decimals)
-    {
-        std::ostringstream out;
-        out << std::fixed << std::setprecision(decimals) << value;
-        return out.str();
-    }
+        // Always with a decimal point and never in scientific notation: the ROS parameter parser reads
+        // "1" as an integer and "1e-05" as a string, and an array must not mix types.
+        std::string number(double value, int decimals)
+        {
+            std::ostringstream out;
+            out << std::fixed << std::setprecision(decimals) << value;
+            return out.str();
+        }
 
-    // For the comments only: the shortest readable form, whatever the size.
-    std::string short_number(double value)
-    {
-        std::ostringstream out;
-        out << std::setprecision(6) << value;
-        return out.str();
-    }
+        // For the comments only: the shortest readable form, whatever the size.
+        std::string short_number(double value)
+        {
+            std::ostringstream out;
+            out << std::setprecision(6) << value;
+            return out.str();
+        }
 
-    std::string vector_text(const Eigen::Vector3d &vector, int decimals)
-    {
-        return "[" + number(vector.x(), decimals) + ", " + number(vector.y(), decimals) + ", " +
-               number(vector.z(), decimals) + "]";
-    }
+        std::string vector_text(const Eigen::Vector3d &vector, int decimals)
+        {
+            return "[" + number(vector.x(), decimals) + ", " + number(vector.y(), decimals) + ", " +
+                   number(vector.z(), decimals) + "]";
+        }
 
-    // Row-major: the first three values are the first row.
-    std::string matrix_text(const Eigen::Matrix3d &matrix)
-    {
-        std::string text = "[";
-        for (int row = 0; row < 3; ++row) {
-            for (int column = 0; column < 3; ++column) {
-                text += number(matrix(row, column), 9);
-                if (row < 2 || column < 2) {
-                    text += ", ";
+        // Row-major: the first three values are the first row.
+        std::string matrix_text(const Eigen::Matrix3d &matrix)
+        {
+            std::string text = "[";
+            for (int row = 0; row < 3; ++row) {
+                for (int column = 0; column < 3; ++column) {
+                    text += number(matrix(row, column), 9);
+                    if (row < 2 || column < 2) {
+                        text += ", ";
+                    }
                 }
             }
+            return text + "]";
         }
-        return text + "]";
-    }
     }  // namespace
 
     std::vector<std::string> describe(const Calibration &calibration)
@@ -53,11 +53,12 @@ namespace go2_calibration {
                 number(c.lidar_to_body.max_error * 1000.0, 3) + " mm",
             "floor: tilt " + number(c.floor_tilt_deg, 2) + " deg after lidar_to_body, lidar " +
                 number(c.range.distance, 3) + " m above it",
-            "range_offset: " + number(c.range.offset, 3) + " m (every lidar range reads this much too long), fit residual " +
+            "range_offset: " + number(c.range.offset, 3) +
+                " m (every lidar range reads this much too long), fit residual " +
                 number(c.range.residual * 1000.0, 1) + " mm over " + std::to_string(c.range.points) + " floor points",
             "body_imu gyro_bias: " + std::to_string(c.body_gyro_bias.samples) + " samples, mean " +
-                vector_text(c.body_gyro_bias.mean, 6) + " rad/s, noise std " + vector_text(c.body_gyro_bias.std_dev, 6) +
-                " rad/s",
+                vector_text(c.body_gyro_bias.mean, 6) + " rad/s, noise std " +
+                vector_text(c.body_gyro_bias.std_dev, 6) + " rad/s",
             "body_imu accel: mean " + vector_text(c.body_accel.mean, 3) + " m/s^2, |a| " +
                 number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4) + ", gravity " +
                 number(c.body_tilt_deg, 2) + " deg from +z",

@@ -32,9 +32,7 @@ std::string joined(const std::vector<std::string> &lines)
 Eigen::Matrix3d quarter_turn()
 {
     Eigen::Matrix3d rotation;
-    rotation << 0.0, -1.0, 0.0,
-                1.0, 0.0, 0.0,
-                0.0, 0.0, 1.0;
+    rotation << 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0;
     return rotation;
 }
 
@@ -50,7 +48,8 @@ Calibration example()
     c.body_gyro_bias.mean = Eigen::Vector3d(0.00001, -0.0000025, 0.0017);
     c.body_accel.mean = Eigen::Vector3d(0.0, 0.0, 9.42);
     c.accel_scale = 9.81 / 9.42;
-    c.checks = {Check{"matched lidar points", 151577.0, 1000.0, true}, Check{"stillness (body gyroscope std), rad/s", 0.05, 0.02, false}};
+    c.checks = {Check{"matched lidar points", 151577.0, 1000.0, true},
+                Check{"stillness (body gyroscope std), rad/s", 0.05, 0.02, false}};
     return c;
 }
 
@@ -71,9 +70,8 @@ TEST(ToParameterFile, WritesRotationsRowMajorAsDoubles)
     const std::string text = to_parameter_file(example(), "go2_preprocessor", "a live run", kCreated);
 
     EXPECT_TRUE(contains(
-        text,
-        "      rotation: [0.000000000, -1.000000000, 0.000000000, 1.000000000, 0.000000000, 0.000000000, "
-        "0.000000000, 0.000000000, 1.000000000]\n"));
+        text, "      rotation: [0.000000000, -1.000000000, 0.000000000, 1.000000000, 0.000000000, 0.000000000, "
+              "0.000000000, 0.000000000, 1.000000000]\n"));
 }
 
 // A bias of 1e-5 must not come out as "1e-05", which the parser would read as a string.
@@ -82,7 +80,8 @@ TEST(ToParameterFile, WritesSmallValuesWithoutExponent)
     const std::string text = to_parameter_file(example(), "go2_preprocessor", "a live run", kCreated);
 
     EXPECT_TRUE(contains(
-        text, "    body_imu:\n      gyro_bias:\n        x: 0.000010000\n        y: -0.000002500\n        z: 0.001700000\n"));
+        text,
+        "    body_imu:\n      gyro_bias:\n        x: 0.000010000\n        y: -0.000002500\n        z: 0.001700000\n"));
 }
 
 TEST(ToParameterFile, EveryLineBeforeTheNodeIsAComment)

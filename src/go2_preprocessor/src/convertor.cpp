@@ -1,5 +1,5 @@
-#include "go2_preprocessor/schemas.hpp"
 #include "go2_preprocessor/convertor.hpp"
+#include "go2_preprocessor/schemas.hpp"
 
 #include <cmath>
 #include <sensor_msgs/msg/detail/point_cloud2__struct.hpp>
@@ -9,25 +9,25 @@
 namespace go2_preprocessor {
     namespace {
 
-    constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
-    constexpr std::uint32_t kPointStep = 32;
+        constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
+        constexpr std::uint32_t kPointStep = 32;
 
-    sensor_msgs::msg::PointField make_field(const std::string &name, std::uint32_t offset, std::uint8_t datatype)
-    {
-        sensor_msgs::msg::PointField field;
+        sensor_msgs::msg::PointField make_field(const std::string &name, std::uint32_t offset, std::uint8_t datatype)
+        {
+            sensor_msgs::msg::PointField field;
 
-        field.name = name;
-        field.offset = offset;
-        field.datatype = datatype;
-        field.count = 1;
+            field.name = name;
+            field.offset = offset;
+            field.datatype = datatype;
+            field.count = 1;
 
-        return field;
-    }
+            return field;
+        }
 
-    bool is_finite(const Point &point)
-    {
-        return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
-    }
+        bool is_finite(const Point &point)
+        {
+            return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
+        }
 
     }  // namespace
 
@@ -91,12 +91,9 @@ namespace go2_preprocessor {
         message.height = 1;
         message.width = static_cast<std::uint32_t>(cloud.points.size());
         message.fields = {
-            make_field("x", 0, PointField::FLOAT32),
-            make_field("y", 4, PointField::FLOAT32),
-            make_field("z", 8, PointField::FLOAT32),
-            make_field("intensity", 16, PointField::FLOAT32),
-            make_field("ring", 20, PointField::UINT16),
-            make_field("time", 24, PointField::FLOAT32),
+            make_field("x", 0, PointField::FLOAT32),    make_field("y", 4, PointField::FLOAT32),
+            make_field("z", 8, PointField::FLOAT32),    make_field("intensity", 16, PointField::FLOAT32),
+            make_field("ring", 20, PointField::UINT16), make_field("time", 24, PointField::FLOAT32),
         };
         message.is_bigendian = false;
         message.point_step = kPointStep;

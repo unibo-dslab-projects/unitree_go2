@@ -28,8 +28,7 @@ namespace vcortex_bridge {
         constexpr std::chrono::seconds kMapTimeout{5};
 
         // the robot and the laptop are both little-endian, like the format: a plain copy
-        template <typename T>
-        void put(std::string &bytes, std::size_t at, T value)
+        template <typename T> void put(std::string &bytes, std::size_t at, T value)
         {
             std::memcpy(&bytes[at], &value, sizeof value);
         }
@@ -41,7 +40,7 @@ namespace vcortex_bridge {
             std::string bytes(kHeaderSize + count * record_size, '\0');
             put(bytes, 0, kind);
             put(bytes, 4, run_id);
-            put(bytes, 8, static_cast<std::uint32_t>(seq)); // the backend keeps 32 bits
+            put(bytes, 8, static_cast<std::uint32_t>(seq));  // the backend keeps 32 bits
             put(bytes, 12, static_cast<std::uint32_t>(count));
             return bytes;
         }
@@ -86,23 +85,21 @@ namespace vcortex_bridge {
         std::string hello(const std::string &frame_id, double voxel_size, const std::string &token)
         {
             return "{\"type\":\"hello\",\"protocol\":" + std::to_string(kProtocol) +
-                ",\"source\":\"unitree_go2\",\"frame_id\":\"" + frame_id +
-                "\",\"voxel_size\":" + std::to_string(voxel_size) +
-                ",\"token\":\"" + token + "\"}";
+                   ",\"source\":\"unitree_go2\",\"frame_id\":\"" + frame_id +
+                   "\",\"voxel_size\":" + std::to_string(voxel_size) + ",\"token\":\"" + token + "\"}";
         }
 
         float yaw_of(const geometry_msgs::msg::Quaternion &q)
         {
             return static_cast<float>(std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z)));
         }
-    } // namespace
+    }  // namespace
 
     BridgeNode::BridgeNode()
-        : Node("vcortex_bridge"),
-        backend_host_(declare_parameter<std::string>("backend_host", "localhost")),
-        backend_port_(std::to_string(declare_parameter<int>("backend_port", 9002))),
-        token_(declare_parameter<std::string>("token", "")),
-        voxel_size_(declare_parameter<double>("voxel_size", 0.05))
+        : Node("vcortex_bridge"), backend_host_(declare_parameter<std::string>("backend_host", "localhost")),
+          backend_port_(std::to_string(declare_parameter<int>("backend_port", 9002))),
+          token_(declare_parameter<std::string>("token", "")),
+          voxel_size_(declare_parameter<double>("voxel_size", 0.05))
     {
         const double pose_period = declare_parameter<double>("pose_period", 0.5);
         if (pose_period <= 0.0) {
@@ -111,25 +108,19 @@ namespace vcortex_bridge {
 
         // same depth as map_builder's publisher, so a short stall here loses no delta
         delta_sub_ = create_subscription<MapDelta>(
-            "map_builder/delta",
-            rclcpp::QoS(rclcpp::KeepLast(25)).reliable(),
-            [this](MapDelta::ConstSharedPtr delta) { on_delta(delta); }
-        );
+            "map_builder/delta", rclcpp::QoS(rclcpp::KeepLast(25)).reliable(),
+            [this](MapDelta::ConstSharedPtr delta) { on_delta(delta); });
         pose_sub_ = create_subscription<PoseStamped>(
-            "map_builder/pose",
-            rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
-            [this](PoseStamped::ConstSharedPtr pose) { on_pose(pose); }
-        );
+            "map_builder/pose", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
+            [this](PoseStamped::ConstSharedPtr pose) { on_pose(pose); });
         get_map_ = create_client<GetMap>("map_builder/get_map");
 
         map_timer_ = create_wall_timer(kMapCheckPeriod, [this]() { request_map_if_needed(); });
         pose_timer_ = create_wall_timer(std::chrono::duration<double>(pose_period), [this]() { send_poses(); });
 
         RCLCPP_INFO(
-            get_logger(),
-            "backend %s:%s, voxel size %.3f m, poses every %.2f s, token %s",
-            backend_host_.c_str(), backend_port_.c_str(), voxel_size_, pose_period, token_.empty() ? "off" : "on"
-        );
+            get_logger(), "backend %s:%s, voxel size %.3f m, poses every %.2f s, token %s", backend_host_.c_str(),
+            backend_port_.c_str(), voxel_size_, pose_period, token_.empty() ? "off" : "on");
     }
 
     void BridgeNode::request_map_if_needed()
@@ -151,8 +142,7 @@ namespace vcortex_bridge {
         deltas_while_waiting_.clear();
         get_map_->async_send_request(
             std::make_shared<GetMap::Request>(),
-            [this, session](rclcpp::Client<GetMap>::SharedFuture answer) { on_map(session, *answer.get()); }
-        );
+            [this, session](rclcpp::Client<GetMap>::SharedFuture answer) { on_map(session, *answer.get()); });
     }
 
     void BridgeNode::on_map(std::uint64_t session, const GetMap::Response &map)
@@ -160,17 +150,16 @@ namespace vcortex_bridge {
         map_requested_.reset();
         const std::string &frame_id = map.points.header.frame_id;
         if (frame_id.empty()) {
-            return; // no scan yet: the next check asks again
+            return;  // no scan yet: the next check asks again
         }
         if (!client_) {
             client_ = std::make_unique<IngestClient>(
                 backend_host_, backend_port_, hello(frame_id, voxel_size_, token_),
-                [this](const std::string &line) { RCLCPP_INFO(get_logger(), "%s", line.c_str()); }
-            );
+                [this](const std::string &line) { RCLCPP_INFO(get_logger(), "%s", line.c_str()); });
             return;
         }
         if (session != client_->session()) {
-            return; // the link changed meanwhile: the next check asks again
+            return;  // the link changed meanwhile: the next check asks again
         }
 
         run_id_ = map.run_id;
@@ -178,9 +167,8 @@ namespace vcortex_bridge {
         client_->send(session, voxel_frame(kMapFrame, run_id_, seq_, map.points));
         synced_session_ = session;
         RCLCPP_INFO(
-            get_logger(), "sent map: %u voxels, run_id %u, seq %" PRIu64,
-            map.points.width * map.points.height, run_id_, seq_
-        );
+            get_logger(), "sent map: %u voxels, run_id %u, seq %" PRIu64, map.points.width * map.points.height, run_id_,
+            seq_);
 
         const auto waiting = std::move(deltas_while_waiting_);
         deltas_while_waiting_.clear();
@@ -211,11 +199,14 @@ namespace vcortex_bridge {
             return;
         }
         const auto &p = pose->pose.position;
-        poses_.push_back(Pose{
-            rclcpp::Time(pose->header.stamp).nanoseconds(),
-            static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z),
-            yaw_of(pose->pose.orientation),
-        });
+        poses_.push_back(
+            Pose{
+                rclcpp::Time(pose->header.stamp).nanoseconds(),
+                static_cast<float>(p.x),
+                static_cast<float>(p.y),
+                static_cast<float>(p.z),
+                yaw_of(pose->pose.orientation),
+            });
     }
 
     void BridgeNode::send_poses()

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "map_builder/voxel_map.hpp"
 #include "map_builder/trajectory.hpp"
+#include "map_builder/voxel_map.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -30,20 +30,18 @@ namespace map_builder {
         void save_at_exit();
 
     private:
-        void on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr& message);
-        void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr& message);
+        void on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message);
+        void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message);
         void publish_delta();
         void publish_pose();
         void publish_full_map();
         void check_single_instance();
         void on_get_map(
-            const std::shared_ptr<go2_mapping_msgs::srv::GetMap::Request>& request,
-            std::shared_ptr<go2_mapping_msgs::srv::GetMap::Response>& response
-        );
+            const std::shared_ptr<go2_mapping_msgs::srv::GetMap::Request> &request,
+            std::shared_ptr<go2_mapping_msgs::srv::GetMap::Response> &response);
         void on_save(
-            const std::shared_ptr<std_srvs::srv::Trigger::Request>& request,
-            std::shared_ptr<std_srvs::srv::Trigger::Response>& response
-        );
+            const std::shared_ptr<std_srvs::srv::Trigger::Request> &request,
+            std::shared_ptr<std_srvs::srv::Trigger::Response> &response);
         // writes map.pcd and trajectory.tum into a new run folder and returns it; throws on failure
         std::filesystem::path save_map();
 

@@ -52,8 +52,8 @@ namespace {
         s.bag = node.declare_parameter("bag", s.bag);
         s.output = node.declare_parameter("output", s.output);
         s.node_name = node.declare_parameter("node_name", s.node_name);
-        s.max_scans = static_cast<std::size_t>(
-            node.declare_parameter("max_scans", static_cast<std::int64_t>(s.max_scans)));
+        s.max_scans =
+            static_cast<std::size_t>(node.declare_parameter("max_scans", static_cast<std::int64_t>(s.max_scans)));
 
         s.topics.cloud = node.declare_parameter("topics.cloud", s.topics.cloud);
         s.topics.cloud_base = node.declare_parameter("topics.cloud_base", s.topics.cloud_base);

@@ -15,15 +15,14 @@
 
 namespace go2_calibration {
     namespace {
-    template <typename Message>
-    Message deserialize(const rosbag2_storage::SerializedBagMessage &bag_message)
-    {
-        const rclcpp::Serialization<Message> serialization;
-        const rclcpp::SerializedMessage serialized(*bag_message.serialized_data);
-        Message message;
-        serialization.deserialize_message(&serialized, &message);
-        return message;
-    }
+        template <typename Message> Message deserialize(const rosbag2_storage::SerializedBagMessage &bag_message)
+        {
+            const rclcpp::Serialization<Message> serialization;
+            const rclcpp::SerializedMessage serialized(*bag_message.serialized_data);
+            Message message;
+            serialization.deserialize_message(&serialized, &message);
+            return message;
+        }
     }  // namespace
 
     void read_bag(const std::string &bag, const Topics &topics, CalibrationBuffer &buffer)

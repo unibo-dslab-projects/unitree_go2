@@ -54,10 +54,9 @@ TEST(BuildSequence, DefaultIsStillThenTiltsThenSpins)
 {
     const std::vector<Phase> phases = build_sequence(SequenceSettings{});
 
-    EXPECT_EQ(
-        names(phases), (std::vector<std::string>{
-                           "still", "pose_on", "tilt_pitch", "tilt_roll", "level", "pose_off", "pause",
-                           "balance_stand", "spin_left", "pause", "spin_right", "pause"}));
+    EXPECT_EQ(names(phases),
+              (std::vector<std::string>{"still", "pose_on", "tilt_pitch", "tilt_roll", "level", "pose_off", "pause",
+                                        "balance_stand", "spin_left", "pause", "spin_right", "pause"}));
     EXPECT_EQ(phases[1].action, Action::pose_on);
     EXPECT_EQ(phases[5].action, Action::pose_off);
     EXPECT_EQ(phases[7].action, Action::balance_stand);
@@ -72,9 +71,8 @@ TEST(BuildSequence, ZeroTiltAngleLeavesTheTiltsOut)
     SequenceSettings settings;
     settings.tilt_angle = 0.0;
 
-    EXPECT_EQ(
-        names(build_sequence(settings)),
-        (std::vector<std::string>{"still", "balance_stand", "spin_left", "pause", "spin_right", "pause"}));
+    EXPECT_EQ(names(build_sequence(settings)),
+              (std::vector<std::string>{"still", "balance_stand", "spin_left", "pause", "spin_right", "pause"}));
 }
 
 TEST(CheckSettings, AcceptsTheDefaults)

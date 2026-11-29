@@ -21,10 +21,11 @@ namespace go2_calibration {
     };
 
     struct CalibrationData {
-        std::vector<Eigen::Vector3d> lidar_points;   // /utlidar/cloud points that have a copy, lidar frame
-        std::vector<Eigen::Vector3d> body_points;    // their copies in /utlidar/cloud_base, body frame
-        std::vector<Eigen::Vector3d> floor_points;   // every point of those scans, lidar frame -> needed to find the floor
-        std::size_t scans = 0;                       // scans matched with their copy
+        std::vector<Eigen::Vector3d> lidar_points;  // /utlidar/cloud points that have a copy, lidar frame
+        std::vector<Eigen::Vector3d> body_points;   // their copies in /utlidar/cloud_base, body frame
+        std::vector<Eigen::Vector3d>
+            floor_points;       // every point of those scans, lidar frame -> needed to find the floor
+        std::size_t scans = 0;  // scans matched with their copy
         std::vector<Eigen::Vector3d> still_body_gyro;   // /sportmodestate, body frame, rad/s
         std::vector<Eigen::Vector3d> still_body_accel;  // /sportmodestate, body frame, m/s^2
     };

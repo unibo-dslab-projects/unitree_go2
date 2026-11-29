@@ -13,12 +13,13 @@
 namespace go2_calibration {
 namespace {
 
-using test::Go2Point;
 using test::go2_cloud;
+using test::Go2Point;
 
 TEST(ToScanPoints, ReadsPositionsAndKeys)
 {
-    const auto points = to_scan_points(go2_cloud({{1.0F, 2.0F, 3.0F, 50.0F, 7, 0.01F}, {4.0F, 5.0F, 6.0F, 60.0F, 8, 0.02F}}));
+    const auto points =
+        to_scan_points(go2_cloud({{1.0F, 2.0F, 3.0F, 50.0F, 7, 0.01F}, {4.0F, 5.0F, 6.0F, 60.0F, 8, 0.02F}}));
 
     ASSERT_EQ(points.size(), 2U);
     EXPECT_TRUE(points[0].position.isApprox(Eigen::Vector3d(1.0, 2.0, 3.0)));
@@ -40,7 +41,8 @@ TEST(ToScanPoints, DropsPointsThatAreNotFinite)
 {
     const float nan = std::numeric_limits<float>::quiet_NaN();
 
-    const auto points = to_scan_points(go2_cloud({{nan, 0.0F, 0.0F, 1.0F, 1, 0.0F}, {1.0F, 0.0F, 0.0F, 1.0F, 1, 0.0F}}));
+    const auto points =
+        to_scan_points(go2_cloud({{nan, 0.0F, 0.0F, 1.0F, 1, 0.0F}, {1.0F, 0.0F, 0.0F, 1.0F, 1, 0.0F}}));
 
     ASSERT_EQ(points.size(), 1U);
     EXPECT_EQ(points[0].position.x(), 1.0);

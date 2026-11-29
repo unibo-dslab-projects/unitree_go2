@@ -11,8 +11,8 @@
 
 namespace go2_calibration {
     namespace {
-    constexpr double kPi = 3.14159265358979323846;
-    constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
+        constexpr double kPi = 3.14159265358979323846;
+        constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
     }  // namespace
 
     std::optional<Plane> find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search)
@@ -51,8 +51,8 @@ namespace go2_calibration {
                 continue;
             }
 
-            const auto inliers = static_cast<std::size_t>(
-                std::count_if(sample.begin(), sample.end(), [&](const Eigen::Vector3d &point) {
+            const auto inliers =
+                static_cast<std::size_t>(std::count_if(sample.begin(), sample.end(), [&](const Eigen::Vector3d &point) {
                     return std::abs(normal.dot(point) + distance) < search.tolerance;
                 }));
             if (!best || inliers > best->inliers) {

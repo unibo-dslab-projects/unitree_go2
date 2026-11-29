@@ -36,9 +36,8 @@ std::vector<Eigen::Vector3d> spread_vectors()
     return {{1.0, 0.0, 0.0}, {0.0, 2.0, 0.0}, {0.0, 0.0, 0.5}, {1.0, 1.0, 1.0}, {-0.3, 0.8, -1.2}, {2.0, -1.0, 0.4}};
 }
 
-std::vector<Eigen::Vector3d> transformed(
-    const std::vector<Eigen::Vector3d> &vectors, const Eigen::Matrix3d &rotation,
-    const Eigen::Vector3d &translation = Eigen::Vector3d::Zero())
+std::vector<Eigen::Vector3d> transformed(const std::vector<Eigen::Vector3d> &vectors, const Eigen::Matrix3d &rotation,
+                                         const Eigen::Vector3d &translation = Eigen::Vector3d::Zero())
 {
     std::vector<Eigen::Vector3d> result;
     for (const Eigen::Vector3d &vector : vectors) {

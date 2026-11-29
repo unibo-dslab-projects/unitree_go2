@@ -25,4 +25,4 @@ namespace map_builder {
     private:
         std::vector<Pose> poses_;
     };
-} // namespace map_builder
+}  // namespace map_builder

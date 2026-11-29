@@ -10,24 +10,24 @@
 
 namespace go2_calibration {
     namespace {
-    constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
+        constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
 
-    // The 4 bytes of a float as an integer, so that equal floats compare equal in a key.
-    std::uint32_t bits(float value)
-    {
-        std::uint32_t result;
-        std::memcpy(&result, &value, sizeof result);
-        return result;
-    }
+        // The 4 bytes of a float as an integer, so that equal floats compare equal in a key.
+        std::uint32_t bits(float value)
+        {
+            std::uint32_t result;
+            std::memcpy(&result, &value, sizeof result);
+            return result;
+        }
 
-    std::string xyz_json(const Command &command)
-    {
-        std::ostringstream json;
-        json.imbue(std::locale::classic());  // always a decimal point, whatever the system locale
-        json << std::setprecision(6) << "{\"x\":" << command.x << ",\"y\":" << command.y << ",\"z\":" << command.z
-             << '}';
-        return json.str();
-    }
+        std::string xyz_json(const Command &command)
+        {
+            std::ostringstream json;
+            json.imbue(std::locale::classic());  // always a decimal point, whatever the system locale
+            json << std::setprecision(6) << "{\"x\":" << command.x << ",\"y\":" << command.y << ",\"z\":" << command.z
+                 << '}';
+            return json.str();
+        }
     }  // namespace
 
     std::int64_t to_nanoseconds(const builtin_interfaces::msg::Time &stamp)

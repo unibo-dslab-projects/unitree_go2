@@ -39,8 +39,7 @@ std::string bag_path()
 // Writes messages into a new bag; the bag is complete once the writer is destroyed.
 class BagWriter {
 public:
-    explicit BagWriter(const std::string &path)
-        : writer_(std::make_unique<rosbag2_cpp::writers::SequentialWriter>())
+    explicit BagWriter(const std::string &path) : writer_(std::make_unique<rosbag2_cpp::writers::SequentialWriter>())
     {
         rosbag2_cpp::StorageOptions storage;
         storage.uri = path;

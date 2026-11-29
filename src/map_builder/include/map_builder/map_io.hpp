@@ -1,7 +1,7 @@
 #pragma once
 
-#include "map_builder/voxel_map.hpp"
 #include "map_builder/trajectory.hpp"
+#include "map_builder/voxel_map.hpp"
 
 #include <cstdint>
 #include <filesystem>

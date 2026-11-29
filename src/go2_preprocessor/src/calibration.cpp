@@ -8,16 +8,16 @@
 
 namespace go2_preprocessor {
     namespace {
-    // the file has 9 decimals, so honest rounding stays near 1e-9; a typo is 1e-3 or more.
-    constexpr double kRotationTolerance = 1e-3;
+        // the file has 9 decimals, so honest rounding stays near 1e-9; a typo is 1e-3 or more.
+        constexpr double kRotationTolerance = 1e-3;
 
-    void expect_size(const std::vector<double> &values, std::size_t size)
-    {
-        if (values.size() != size) {
-            throw std::invalid_argument(
-                "expected " + std::to_string(size) + " values, got " + std::to_string(values.size()));
+        void expect_size(const std::vector<double> &values, std::size_t size)
+        {
+            if (values.size() != size) {
+                throw std::invalid_argument(
+                    "expected " + std::to_string(size) + " values, got " + std::to_string(values.size()));
+            }
         }
-    }
     }  // namespace
 
     Eigen::Matrix3f rotation_from_parameter(const std::vector<double> &values)

@@ -6,15 +6,15 @@
 
 namespace go2_calibration {
     namespace {
-    Check at_least(const std::string &name, double value, double limit)
-    {
-        return Check{name, value, limit, true};
-    }
+        Check at_least(const std::string &name, double value, double limit)
+        {
+            return Check{name, value, limit, true};
+        }
 
-    Check at_most(const std::string &name, double value, double limit)
-    {
-        return Check{name, value, limit, false};
-    }
+        Check at_most(const std::string &name, double value, double limit)
+        {
+            return Check{name, value, limit, false};
+        }
     }  // namespace
 
     bool Check::passed() const
@@ -58,10 +58,13 @@ namespace go2_calibration {
 
         // 3. Checks.
         result.checks = {
-            at_most("stillness (body gyroscope std), rad/s", result.body_gyro_bias.std_dev.maxCoeff(), limits.max_still_noise),
+            at_most(
+                "stillness (body gyroscope std), rad/s", result.body_gyro_bias.std_dev.maxCoeff(),
+                limits.max_still_noise),
             at_most("body accel_scale error", std::abs(result.accel_scale - 1.0), limits.max_accel_scale_error),
             at_most("body gravity tilt, deg", result.body_tilt_deg, limits.max_body_tilt_deg),
-            at_least("matched lidar points", static_cast<double>(result.lidar_to_body.samples), limits.min_matched_points),
+            at_least(
+                "matched lidar points", static_cast<double>(result.lidar_to_body.samples), limits.min_matched_points),
             at_most("lidar_to_body error rms, mm", result.lidar_to_body.rms * 1000.0, limits.max_mount_error_mm),
             at_most("floor tilt after lidar_to_body, deg", result.floor_tilt_deg, limits.max_floor_tilt_deg),
         };

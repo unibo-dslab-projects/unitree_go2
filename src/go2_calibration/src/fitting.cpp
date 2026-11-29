@@ -4,31 +4,31 @@
 #include <cmath>
 #include <stdexcept>
 
-#include <Eigen/LU>   // determinant()
+#include <Eigen/LU>  // determinant()
 #include <Eigen/SVD>
 
 namespace go2_calibration {
     namespace {
-    constexpr double kPi = 3.14159265358979323846;
+        constexpr double kPi = 3.14159265358979323846;
 
-    void check_pairs(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
-    {
-        if (from.size() != to.size()) {
-            throw std::invalid_argument("fit: from and to have different sizes");
+        void check_pairs(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
+        {
+            if (from.size() != to.size()) {
+                throw std::invalid_argument("fit: from and to have different sizes");
+            }
+            if (from.size() < 3) {
+                throw std::invalid_argument("fit: needs at least 3 pairs");
+            }
         }
-        if (from.size() < 3) {
-            throw std::invalid_argument("fit: needs at least 3 pairs");
-        }
-    }
 
-    // kabsch: with sum(from * to^T) = U S V^T, the best rotation is V U^T. diag(1, 1, d) flips the
-    // last axis when V U^T is a mirror image (determinant -1) instead of a rotation.
-    Eigen::Matrix3d best_rotation(const Eigen::Matrix3d &covariance)
-    {
-        const Eigen::JacobiSVD<Eigen::Matrix3d> svd(covariance, Eigen::ComputeFullU | Eigen::ComputeFullV);
-        const double d = (svd.matrixV() * svd.matrixU().transpose()).determinant() < 0.0 ? -1.0 : 1.0;
-        return svd.matrixV() * Eigen::Vector3d(1.0, 1.0, d).asDiagonal() * svd.matrixU().transpose();
-    }
+        // kabsch: with sum(from * to^T) = U S V^T, the best rotation is V U^T. diag(1, 1, d) flips the
+        // last axis when V U^T is a mirror image (determinant -1) instead of a rotation.
+        Eigen::Matrix3d best_rotation(const Eigen::Matrix3d &covariance)
+        {
+            const Eigen::JacobiSVD<Eigen::Matrix3d> svd(covariance, Eigen::ComputeFullU | Eigen::ComputeFullV);
+            const double d = (svd.matrixV() * svd.matrixU().transpose()).determinant() < 0.0 ? -1.0 : 1.0;
+            return svd.matrixV() * Eigen::Vector3d(1.0, 1.0, d).asDiagonal() * svd.matrixU().transpose();
+        }
     }  // namespace
 
     RigidFit fit_rigid(const std::vector<Eigen::Vector3d> &from, const std::vector<Eigen::Vector3d> &to)
