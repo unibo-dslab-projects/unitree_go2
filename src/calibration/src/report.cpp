@@ -77,7 +77,7 @@ namespace calibration {
     {
         const Calibration &c = calibration;
         std::ostringstream out;
-        out << "# Go2 calibration for " << node_name << ", written by calibration on " << created << "\n"
+        out << "# Calibration for " << node_name << ", written by calibration on " << created << "\n"
             << "# from " << source << ".\n"
             << "# Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.\n"
             << "# body_imu is the IMU of /sportmodestate, already in body axes.\n"

@@ -114,7 +114,8 @@ All are ROS parameters (`-p name:=value`, or `--params-file`).
 A real file, from a 30 s recording. The report sits on top as comments, then the parameters:
 
 ```yaml
-# <tool, date and source of the data>
+# Calibration for go2_preprocessor, written by calibration on 2026-11-30 17:49:16 CET
+# from bags/2026-10-19_calibration_03.
 # Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.
 # body_imu is the IMU of /sportmodestate, already in body axes.
 #
