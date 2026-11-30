@@ -22,7 +22,7 @@ a known time) and a timer ends it. In the others the robot walks, and the bag en
 does (back on the start mark, end of the tape), which only the operator knows.
 
 The calibration (lidar mount, body IMU, range offset) has its own script,
-[tools/mapping/calibration.sh](../mapping/README.md): it drives the robot, measures live with
+[tools/mapping/calibration.sh](../mapping/README.md): it measures the still robot live with
 `calibration` and records its bag as well. The `calib`, `standstill` and `spin` scripts it
 replaces were removed on 2026-10-13.
 
