@@ -11,7 +11,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 TOPICS=(/utlidar/cloud /utlidar/cloud_base /utlidar/imu /sportmodestate)
-# go2_calibration publishes /calibration/phase itself; running it from a bag needs that topic.
+# calibration publishes /calibration/phase itself; running it from a bag needs that topic.
 BAG_TOPICS=("${TOPICS[@]}" /calibration/phase)
 # cloud and cloud_base for about 100 s, about 4 MiB/s, plus margin
 NEED_MIB=1000
@@ -46,11 +46,11 @@ info "Result: $output"
 info "Bag:    $bag"
 read -r -p "Press Enter to start (Ctrl-C cancels) " _
 
-# Ctrl-C reaches go2_calibration, which stops the robot and exits; the script survives it to stop
+# Ctrl-C reaches calibration, which stops the robot and exits; the script survives it to stop
 # the recorder and report.
 trap ':' INT
 start_recorder "$bag" "${BAG_TOPICS[@]}"
-ros2 run go2_calibration go2_calibration --ros-args -p output:="$output"
+ros2 run calibration calibration --ros-args -p output:="$output"
 status=$?
 stop_recorder
 trap - INT
@@ -61,7 +61,7 @@ if ((status != 0)) || [ ! -f "$output" ]; then
     if [ -L "$CURRENT_CALIBRATION" ]; then
         info "current.yaml still points to $(readlink "$CURRENT_CALIBRATION")"
     fi
-    info "The bag is kept: on the laptop, run go2_calibration on it with -p bag:=<bag folder>."
+    info "The bag is kept: on the laptop, run calibration on it with -p bag:=<bag folder>."
     exit 1
 fi
 

@@ -3,7 +3,7 @@
 # go2_preprocessor
 
 `go2_preprocessor` turns the raw Go2 lidar cloud and body IMU into what Point-LIO expects: both in
-the body frame, corrected with the numbers from `go2_calibration`.
+the body frame, corrected with the numbers from `calibration`.
 
 **What.** One ROS 2 node (`ros2 run go2_preprocessor go2_preprocessor`). It runs while you map. It
 listens to the raw lidar cloud and to the robot state, fixes both with the calibration file, and
@@ -34,14 +34,14 @@ starts it.
         state["/sportmodestate"]
       end
       robot --> pre[go2_preprocessor]
-      cal[(go2_calibration.yaml)] --> pre
+      cal[(calibration.yaml)] --> pre
       box[(preprocessor.yaml)] --> pre
       launch["mapping.launch.py"] -.->|starts| pre
       pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
       pre -->|"/utlidar/transformed_imu"| lio
 
 The measured numbers (`lidar_to_body`, `body_imu`, `range_offset`) come from the
-[go2_calibration](./go2_calibration.qd) file. The robot box is written by hand in `preprocessor.yaml`.
+[calibration](./calibration.qd) file. The robot box is written by hand in `preprocessor.yaml`.
 The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic.
 
 ## What it changes

@@ -1,5 +1,5 @@
 # go2_preprocessor settings edited by hand. The measured ones (lidar_to_body,
-# body_imu, range_offset) come from the go2_calibration output, passed to the
+# body_imu, range_offset) come from the calibration output, passed to the
 # launch file as calibration_file.
 go2_preprocessor:
   ros__parameters:

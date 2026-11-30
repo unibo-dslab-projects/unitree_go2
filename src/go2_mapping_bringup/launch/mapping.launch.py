@@ -1,7 +1,7 @@
 """Start the mapping chain: go2_preprocessor, Point-LIO on its output, then
 map_builder on Point-LIO's output.
 
-ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=/abs/path/go2_calibration.yaml
+ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=/abs/path/calibration.yaml
 Works the same live and with `ros2 bag play`: all nodes use the stamps inside
 the messages, not the clock. (Foxy's bag player has no --clock, so there is no
 use_sim_time switch.)
@@ -29,7 +29,7 @@ def generate_launch_description():
         # CMU's mount values and Point-LIO builds a tilted map.
         DeclareLaunchArgument(
             'calibration_file',
-            description='absolute path to the go2_calibration output (go2_calibration.yaml)'),
+            description='absolute path to the calibration output (calibration.yaml)'),
 
         # Must be the same value on both machines, or two map_builders run
         # (the second one stops itself) or none does.

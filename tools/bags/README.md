@@ -23,7 +23,7 @@ does (back on the start mark, end of the tape), which only the operator knows.
 
 The calibration (lidar mount, body IMU, range offset) has its own script,
 [tools/mapping/calibration.sh](../mapping/README.md): it drives the robot, measures live with
-`go2_calibration` and records its bag as well. The `calib`, `standstill` and `spin` scripts it
+`calibration` and records its bag as well. The `calib`, `standstill` and `spin` scripts it
 replaces were removed on 2026-10-13.
 
 - `/sportmodestate` holds the gyroscope and accelerometer of the robot body.
@@ -92,7 +92,7 @@ deletes anything itself.
 ## Notes
 
 - Playing a bag with `/sportmodestate` on the laptop needs the `unitree_go` messages in the
-  container (see [go2_calibration](../../src/go2_calibration/README.md), "Laptop"). The
+  container (see [calibration](../../src/calibration/README.md), "Laptop"). The
   mapping stack needs it: Point-LIO takes its IMU from `/sportmodestate`.
 - To add a bag type, copy a `record_<type>.sh`, change its variables, and add the expected rate of
   any new topic to `EXPECTED_HZ` in `common.sh`.
