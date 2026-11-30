@@ -88,12 +88,13 @@ TEST(Calibrate, RecoversEveryFrameOfASyntheticGo2)
 
     EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
     EXPECT_LT((c.lidar_to_body.translation - lidar_position()).norm(), 1e-9);
-    EXPECT_LT(c.floor_tilt_deg, 1e-3);
+    EXPECT_LT(c.stance_tilt_deg, 1e-3);
     EXPECT_NEAR(c.range.offset, 0.0, 1e-6);
     EXPECT_NEAR(c.range.distance, 0.39, 1e-6);
     EXPECT_LT((c.body_gyro_bias.mean - body_imu_bias()).norm(), 1e-9);
     EXPECT_NEAR(c.accel_scale, 9.81 / 9.42, 1e-9);
     EXPECT_NEAR(c.body_tilt_deg, 1.0, 1e-6);
+    EXPECT_NEAR(c.floor_gravity_tilt_deg, 1.0, 1e-3);  // flat floor, so the same 1 deg as gravity
     EXPECT_TRUE(c.passed());
 }
 

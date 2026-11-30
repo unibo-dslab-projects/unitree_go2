@@ -39,9 +39,9 @@ namespace calibration {
         // lidar mount, robot still: /utlidar/cloud against /utlidar/cloud_base. p_body = R p_lidar + t.
         RigidFit lidar_to_body;
         std::size_t scans = 0;
-        Plane floor;                  // lidar frame, found with the range offset still in it
-        double floor_tilt_deg = 0.0;  // floor normal after lidar_to_body, against +z
-        RangeOffset range;            // lidar range error, from the bending of the floor
+        Plane floor;                   // lidar frame, found with the range offset still in it
+        double stance_tilt_deg = 0.0;  // floor normal after lidar_to_body, against +z
+        RangeOffset range;             // lidar range error, from the bending of the floor
 
         // body IMU of /sportmodestate, robot still: the IMU go2_preprocessor gives Point-LIO. Its
         // axes are the body axes, so it needs no rotation.
@@ -49,6 +49,9 @@ namespace calibration {
         VectorStats body_accel;      // m/s^2: gravity's reaction, plus the robot's stance tilt
         double accel_scale = 1.0;    // kGravity / |body_accel.mean|
         double body_tilt_deg = 0.0;  // body_accel.mean against +z
+        // floor normal after lidar_to_body, against body_accel.mean: the tilt the map floor starts
+        // with, since Point-LIO levels the map by this gravity
+        double floor_gravity_tilt_deg = 0.0;
 
         std::vector<Check> checks;
 
