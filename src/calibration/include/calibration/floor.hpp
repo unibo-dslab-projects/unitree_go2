@@ -30,8 +30,11 @@ namespace calibration {
     std::optional<Plane>
     find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search = FloorSearch{});
 
-    // angle between a direction and +z, in degrees: the tilt of a floor normal or of gravity.
-    double tilt_from_up_deg(const Eigen::Vector3d &direction);
+    /// Angle between two directions, in degrees, 0 to 180. Vector lengths do not matter. Used for
+    /// the tilt of a floor normal or of gravity against +z, and for the floor against gravity.
+    /// Not angle_between_deg (fitting.hpp): that one compares two rotations, and an Eigen
+    /// expression converts to both, so one name would make every call ambiguous.
+    double angle_between_directions_deg(const Eigen::Vector3d &a, const Eigen::Vector3d &b);
 
     // A lidar whose every range reads `offset` metres too long bends a flat plane into a bowl: a
     // point whose ray meets the plane normal at angle a appears at distance + offset * cos(a) from

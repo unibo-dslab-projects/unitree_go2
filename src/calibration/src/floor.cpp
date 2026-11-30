@@ -86,9 +86,10 @@ namespace calibration {
         return best;
     }
 
-    double tilt_from_up_deg(const Eigen::Vector3d &direction)
+    double angle_between_directions_deg(const Eigen::Vector3d &a, const Eigen::Vector3d &b)
     {
-        const double cosine = std::clamp(direction.normalized().z(), -1.0, 1.0);
+        // rounding can push the cosine just past 1, where acos gives nan
+        const double cosine = std::clamp(a.normalized().dot(b.normalized()), -1.0, 1.0);
         return std::acos(cosine) * 180.0 / EIGEN_PI;
     }
 

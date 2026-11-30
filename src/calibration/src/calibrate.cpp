@@ -46,7 +46,8 @@ namespace calibration {
             throw std::runtime_error("no floor 0.2 to 0.7 m from the lidar: stand the robot on a flat floor");
         }
         result.floor = *floor;
-        result.floor_tilt_deg = tilt_from_up_deg(result.lidar_to_body.rotation * floor->normal);
+        result.floor_tilt_deg =
+            angle_between_directions_deg(result.lidar_to_body.rotation * floor->normal, Eigen::Vector3d::UnitZ());
         result.range = fit_range_offset(data.floor_points, *floor);
 
         // 2. Body IMU, robot still. A scale and not a bias: standing still shows only the reading
@@ -54,7 +55,7 @@ namespace calibration {
         result.body_gyro_bias = mean_and_std(data.still_body_gyro);
         result.body_accel = mean_and_std(data.still_body_accel);
         result.accel_scale = kGravity / result.body_accel.mean.norm();
-        result.body_tilt_deg = tilt_from_up_deg(result.body_accel.mean);
+        result.body_tilt_deg = angle_between_directions_deg(result.body_accel.mean, Eigen::Vector3d::UnitZ());
 
         // 3. Checks.
         result.checks = {
