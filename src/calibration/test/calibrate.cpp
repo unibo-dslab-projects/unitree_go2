@@ -138,6 +138,27 @@ TEST(Calibrate, MeasuresTheRangeOffsetFromTheFloor)
     EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
 }
 
+// The L1 sees the floor ahead only, so the bowl a range offset makes is lopsided and a plane fitted
+// to it tilts. With the offset taken out first, the floor is flat again.
+TEST(Calibrate, FindsALevelFloorDespiteTheRangeOffset)
+{
+    CalibrationData data = go2_data(0.12);
+    const Eigen::Matrix3d lidar_to_body = go2_lidar_to_body();
+    std::vector<Eigen::Vector3d> floor_ahead;
+    for (const Eigen::Vector3d &point : data.floor_points) {
+        if ((lidar_to_body * point + lidar_position()).x() > 0.5) {
+            floor_ahead.push_back(point);
+        }
+    }
+    data.floor_points = floor_ahead;
+
+    const Calibration c = calibrate(data);
+
+    EXPECT_LT(c.stance_tilt_deg, 0.01);
+    EXPECT_NEAR(c.floor_gravity_tilt_deg, 0.5, 0.01);
+    EXPECT_NEAR(c.range.offset, 0.12, 1e-3);  // measured along the tilted bowl it read 0.074
+}
+
 TEST(Calibrate, FailsTheStillnessCheckWhenTheRobotWasNotStill)
 {
     CalibrationData data = go2_data();
