@@ -80,7 +80,7 @@ The calibration file must hold `body_imu`, or the preprocessor runs with gyro bi
 Make it once from the calibration bag of the same day:
 
 ```bash
-ros2 run go2_calibration go2_calibration --ros-args \
+ros2 run calibration calibration --ros-args \
     -p bag:=$HOME/Documents/Uni/thesis/bags/2026-10-19_calibration_03 \
     -p output:=$HOME/Documents/Uni/thesis/calibration/2026-10-19_calibration_03.yaml
 ```

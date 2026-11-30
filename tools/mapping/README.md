@@ -12,7 +12,7 @@ tmux new -s map
 
 | Script | Does | Writes |
 |---|---|---|
-| `calibration.sh` | runs [go2_calibration](../../src/go2_calibration/README.md) live, records its raw data | `~/calibration/<date>_calibration_NN.yaml`, the link `~/calibration/current.yaml`, the bag `~/bags/<date>_calibration_NN` |
+| `calibration.sh` | runs [calibration](../../src/calibration/README.md) live, records its raw data | `~/calibration/<date>_calibration_NN.yaml`, the link `~/calibration/current.yaml`, the bag `~/bags/<date>_calibration_NN` |
 | `map.sh [--bag]` | runs `mapping.launch.py` (preprocessor, Point-LIO, map_builder) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
 | `common.sh` | (sourced) the shared checks | |
 
@@ -28,7 +28,7 @@ The workspace must be built on the robot, with Point-LIO:
 cd ~/unitree_go2
 source ~/unitree_ros2/setup.sh
 vcs import src < go2.repos
-colcon build --packages-up-to go2_mapping_bringup go2_calibration
+colcon build --packages-up-to go2_mapping_bringup calibration
 ```
 
 The scripts source `~/unitree_ros2/setup.sh` and `install/setup.bash` themselves.

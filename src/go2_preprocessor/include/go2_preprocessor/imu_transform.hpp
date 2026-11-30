@@ -8,7 +8,7 @@ namespace go2_preprocessor {
     Eigen::Vector3f calibrate_gyro(const Eigen::Vector3f &angular_velocity, const Eigen::Vector3f &bias);
 
     // multiplies by the scale (BodyImuCalibration::accel_scale). Standing still only shows the
-    // reading along gravity, where a scale and a bias look the same, so go2_calibration measures
+    // reading along gravity, where a scale and a bias look the same, so calibration measures
     // a scale.
     Eigen::Vector3f calibrate_accel(const Eigen::Vector3f &acceleration, float scale);
 }

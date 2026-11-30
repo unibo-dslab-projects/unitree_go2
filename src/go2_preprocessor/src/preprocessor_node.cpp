@@ -72,7 +72,7 @@ namespace go2_preprocessor {
             }
         }
 
-        // names as go2_calibration writes them (report.cpp): a typo is not an error, the value
+        // names as calibration writes them (report.cpp): a typo is not an error, the value
         // from the file is silently ignored and the default used.
         SensorCalibration read_calibration(rclcpp::Node &node)
         {

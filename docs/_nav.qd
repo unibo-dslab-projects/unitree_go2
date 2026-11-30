@@ -2,7 +2,7 @@
 - [Home](./main.qd)
 
 ###! Packages
-- [go2_calibration](./go2_calibration.qd)
+- [calibration](./calibration.qd)
 - [go2_preprocessor](./go2_preprocessor.qd)
 - [go2_mapping_bringup](./go2_mapping_bringup.qd)
 - [map_builder](./map_builder.qd)

@@ -11,7 +11,7 @@ The packages that turn the Go2's lidar into a map, and the topics between them.
     flowchart LR
       cloud["/utlidar/cloud"] --> pre[go2_preprocessor]
       state["/sportmodestate"] --> pre
-      calib[(go2_calibration.yaml)] -.-> pre
+      calib[(calibration.yaml)] -.-> pre
       pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
       pre -->|"/utlidar/transformed_imu"| lio
       lio -->|"/cloud_registered"| mb[map_builder]

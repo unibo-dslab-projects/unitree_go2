@@ -29,7 +29,7 @@ This package fixes all of these in one place, so nobody types them by hand.
       bring -->|starts| pre[go2_preprocessor]
       bring -->|starts| lio[Point-LIO]
       bring -->|starts| mb[map_builder]
-      cal[(go2_calibration.yaml)] -->|"calibration_file"| bring
+      cal[(calibration.yaml)] -->|"calibration_file"| bring
       cfg[(config folder)] --> bring
 
 The package does not run anything itself. It tells ROS what to start. The three nodes it starts have
@@ -229,7 +229,7 @@ comes after the map is saved and does not cost data.
 
 | Argument | Default | In | Meaning |
 |---|---|---|---|
-| `calibration_file` | none, required | `mapping.launch.py` | Absolute path of the `go2_calibration` output |
+| `calibration_file` | none, required | `mapping.launch.py` | Absolute path of the `calibration` output |
 | `map_builder_host` | `robot` | `mapping.launch.py`, `laptop.launch.py` | Which machine runs `map_builder`. Same on both |
 | `output_dir` | `~/maps` | `map_builder.launch.py` | Folder where each run gets its sub-folder |
 
