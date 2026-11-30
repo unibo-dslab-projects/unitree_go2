@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Maps live with the calibration from calibration.sh: go2_preprocessor, Point-LIO and map_builder
-# run until Ctrl-C, then map_builder writes the map. Run on the robot computer, inside tmux.
+# Maps live with the calibration from calibration.sh, made at most 15 minutes earlier at the same
+# start spot: go2_preprocessor, Point-LIO and map_builder run until Ctrl-C, then map_builder writes
+# the map. Run on the robot computer, inside tmux.
 #
 #   tools/mapping/map.sh          map until Ctrl-C
 #   tools/mapping/map.sh --bag    also record the raw input to ~/bags/<date>_map_NN, to replay it later
@@ -22,7 +23,7 @@ case "${1:-}" in
     "") ;;
     --bag) record_bag=1 ;;
     -h | --help)
-        sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *) die "usage: $(basename "$0") [--bag]" ;;
@@ -51,6 +52,10 @@ summarize() {
 load_ros
 [ -e "$CURRENT_CALIBRATION" ] || die "no $CURRENT_CALIBRATION: run calibration.sh first"
 calibration="$(readlink -f "$CURRENT_CALIBRATION")"
+# same clock for both times; a negative age means the clock fell back after a reboot.
+calibration_age_s=$(($(date +%s) - $(stat -c %Y "$calibration")))
+((calibration_age_s >= 0 && calibration_age_s <= MAX_CALIBRATION_AGE_S)) ||
+    die "the calibration is $((calibration_age_s / 60)) min old (allowed 0 to $((MAX_CALIBRATION_AGE_S / 60))): run calibration.sh at this start spot"
 check_nothing_running
 check_topics "${TOPICS[@]}"
 check_cloud_rate
@@ -62,7 +67,7 @@ check_disk "$MAP_DIR" "$NEED_MIB"
 
 info ""
 info "=== mapping ==="
-info "Calibration: $calibration ($((($(date +%s) - $(stat -c %Y "$calibration")) / 86400)) days old)"
+info "Calibration: $calibration ($((calibration_age_s / 60)) min old)"
 info "Maps:        $MAP_DIR"
 ((record_bag)) && info "Bag:         $bag"
 read -r -p "Press Enter to start, with the robot standing still (Ctrl-C cancels) " _

@@ -20,6 +20,9 @@ CURRENT_CALIBRATION="$CALIBRATION_DIR/current.yaml"
 BAG_DIR="${BAG_DIR:-$HOME/bags}"
 MAP_DIR="${MAP_DIR:-$HOME/maps}"
 CLOCK_TOLERANCE_S=5
+# range_offset and the gyroscope bias change with the floor and drift over time: map.sh refuses an
+# older calibration.
+MAX_CALIBRATION_AGE_S=900
 
 info() { printf '%s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Calibrates the robot and makes the result the calibration map.sh uses.
-# Run on the robot computer, inside tmux. The robot moves by itself for about 100 s.
-#
-#   tools/mapping/calibration.sh
+# Run on the robot computer, inside tmux, at the spot where the map will start. Stand the robot up
+# with the remote, then step away: it stands still for about 30 s. Nothing moves.
 #
 # Writes   ~/calibration/<date>_calibration_NN.yaml   only when every check passes
 # Links    ~/calibration/current.yaml to it           only then too; a failed run keeps the old link
@@ -10,20 +9,13 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-TOPICS=(/utlidar/cloud /utlidar/cloud_base /utlidar/imu /sportmodestate)
+TOPICS=(/utlidar/cloud /utlidar/cloud_base /sportmodestate)
 # calibration publishes /calibration/phase itself; running it from a bag needs that topic.
 BAG_TOPICS=("${TOPICS[@]}" /calibration/phase)
-# cloud and cloud_base for about 100 s, about 4 MiB/s, plus margin
-NEED_MIB=1000
+# cloud and cloud_base for about 30 s, about 4 MiB/s, plus margin
+NEED_MIB=300
 
-case "${1:-}" in
-    "") ;;
-    -h | --help)
-        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
-        exit 0
-        ;;
-    *) die "usage: $(basename "$0")   (no arguments)" ;;
-esac
+(($# == 0)) || die "usage: $(basename "$0")   (no arguments, see the top of the script)"
 
 load_ros
 check_nothing_running
@@ -38,16 +30,14 @@ output="$CALIBRATION_DIR/$name.yaml"
 
 info ""
 info "=== calibration $name ==="
-info "The robot stands still for 30 s, turns two full turns each way, then tilts."
-info "It needs a flat floor and 1 m free all around. Keep the remote in hand."
-info "Ctrl-C at any moment stops the robot."
+info "Stand the robot up with the remote on a flat floor, at the spot where the map will start."
+info "Then step away: it must stand still for about 30 s. Nothing moves. Ctrl-C cancels."
 info ""
 info "Result: $output"
 info "Bag:    $bag"
 read -r -p "Press Enter to start (Ctrl-C cancels) " _
 
-# Ctrl-C reaches calibration, which stops the robot and exits; the script survives it to stop
-# the recorder and report.
+# the script survives Ctrl-C to stop the recorder and report.
 trap ':' INT
 start_recorder "$bag" "${BAG_TOPICS[@]}"
 ros2 run calibration calibration --ros-args -p output:="$output"
@@ -58,9 +48,6 @@ trap - INT
 info ""
 if ((status != 0)) || [ ! -f "$output" ]; then
     warn "calibration failed (exit $status): no new file, current.yaml unchanged"
-    if [ -L "$CURRENT_CALIBRATION" ]; then
-        info "current.yaml still points to $(readlink "$CURRENT_CALIBRATION")"
-    fi
     info "The bag is kept: on the laptop, run calibration on it with -p bag:=<bag folder>."
     exit 1
 fi
@@ -72,4 +59,4 @@ info ""
 info "Copy to the laptop, outside the container:"
 info "  rsync -avP go2:$(from_home "$output") ~/Documents/Uni/thesis/calibration/"
 info "  tools/bags/fetch.sh $name"
-info "Next: tools/mapping/map.sh"
+info "Next, from this spot and within $((MAX_CALIBRATION_AGE_S / 60)) minutes: tools/mapping/map.sh"
