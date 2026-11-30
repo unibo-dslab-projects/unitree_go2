@@ -61,15 +61,48 @@ turns the whole map so gravity points down. Real numbers, `2026-10-19_calibratio
 
 | Angle | Value |
 |---|---|
-| stance tilt (floor against +z) | 0.78 deg |
+| stance tilt (floor against +z) | 1.02 deg |
 | gravity against +z (accelerometer mean (-0.146, -0.133, 9.444)) | 1.20 deg |
-| floor against gravity | **0.63 deg** |
+| floor against gravity | **0.53 deg** |
 
-The last one is the angle between the two arrows, not 1.20 - 0.78: the two leans point in different
+The last one is the angle between the two arrows, not 1.20 - 1.02: the two leans point in different
 directions.
 
 The number goes to no other program. vCortex finds the floor of the finished map on its own, which
 also holds what happens during the walk.
+
+### How the floor is found
+
+Two things make a plain fit unreliable on the L1, and each has its own fix.
+
+| Trouble | What it does | Fix |
+|---|---|---|
+| The floor noise (26 mm) is close to the RANSAC tolerance (30 mm) | A refit inside the tolerance keeps whatever tilt the random first guess had | Refit 10 times with a wider band, 80 mm: the whole floor comes in even from a tilted guess |
+| `range_offset` bends the flat floor into a bowl, and the lidar sees only the front of it | The plane through a lopsided bowl tilts, and the offset measured along that tilt is short | Take the offset out of the points, find the floor again, measure the offset again; 10 rounds |
+
+```mermaid
+flowchart TB
+  raw["floor points, raw"] -->|"RANSAC, then 10 refits in 80 mm"| bowl["bowl plane"]
+  bowl -->|fit_range_offset| offset["range_offset"]
+  offset -->|"shorten every point by it"| flat_points["flat floor points"]
+  flat_points -->|"RANSAC, then 10 refits in 80 mm"| flat["flat floor"]
+  flat -->|"next round, 10 in all"| offset
+  flat --> up["floor up: its normal after lidar_to_body"]
+```
+
+What each fix bought, real, on `2026-11-30_calibration_02`:
+
+| Floor found | Floor against gravity |
+|---|---|
+| one refit inside 30 mm, six random seeds | 0.65 to 1.54 deg |
+| refits in 80 mm, bowl left in, six seeds | 0.27 to 0.57 deg |
+| refits in 80 mm, bowl taken out, six seeds | 0.50 to 0.61 deg |
+
+The robot computed 1.21 deg live on that bag and refused it; with both fixes it gives 0.50 deg, the
+same as the run before it on the same spot.
+
+The synthetic test of the bowl: offset 0.12 m, floor seen only ahead. Without the rounds the plane
+tilts 0.99 deg and the offset reads 0.074 m; with them, under 0.01 deg and 0.1200 m.
 
 ## How it works
 
@@ -148,8 +181,8 @@ The report, real, from `2026-10-19_calibration_03`:
 
 ```
 lidar_to_body: 100 scans, 155623 matched points, error rms 0.000 mm, max 0.002 mm
-floor: stance tilt 0.78 deg, against gravity 0.63 deg, lidar 0.320 m above it
-range_offset: 0.113 m (every lidar range reads this much too long), fit residual 25.6 mm over 340772 floor points
+floor: stance tilt 1.02 deg, against gravity 0.53 deg, lidar 0.324 m above it
+range_offset: 0.101 m (every lidar range reads this much too long), fit residual 24.1 mm over 317867 floor points
 body_imu gyro_bias: 8920 samples, mean [-0.009673, 0.010801, -0.004089] rad/s, noise std [0.010414, 0.008681, 0.006510] rad/s
 body_imu accel: mean [-0.146, -0.133, 9.444] m/s^2, |a| 9.447, accel_scale 1.0385
 checks:
@@ -157,7 +190,7 @@ checks:
   PASS body accel_scale error: 0.0384726 (at most 0.1)
   PASS matched lidar points: 155623 (at least 1000)
   PASS lidar_to_body error rms, mm: 0.000165 (at most 1)
-  PASS floor against gravity, deg: 0.63231 (at most 1.1)
+  PASS floor against gravity, deg: 0.526255 (at most 1.1)
 ```
 
 The file holds the same lines as comments, then:
@@ -214,24 +247,30 @@ test.
 `lidar_to_body` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm;
 `range_offset` 0.110 m with the lidar 0.330 m above the floor.
 
-The three 2026-10-19 calibration bags, run again on 2026-11-30 with the floor-against-gravity check:
+Six calibration bags, all run on 2026-11-30 with the code above. The 2026-11-30 ones: 01 and 02 on
+one spot (A), the robot sat down and stood up in between; 03 on another spot (B) of the same room.
 
-| Bag | Stance tilt | Floor against gravity | Stillness, rad/s | `accel_scale` | Result |
-|---|---|---|---|---|---|
-| `calibration_01` | 2.05 deg | 1.05 deg | 0.008 | 1.0420 | PASS |
-| `calibration_02` | 2.83 deg | 1.03 deg | 0.077 | 1.0394 | FAIL: stillness |
-| `calibration_03` | 0.78 deg | 0.63 deg | 0.010 | 1.0385 | PASS |
+| Bag | Stance tilt | Floor against gravity | `range_offset` | Stillness, rad/s | `accel_scale` | Result |
+|---|---|---|---|---|---|---|
+| `2026-10-19_calibration_01` | 1.78 deg | 0.58 deg | 0.091 m | 0.008 | 1.0420 | PASS |
+| `2026-10-19_calibration_02` | 2.09 deg | 0.34 deg | 0.090 m | 0.077 | 1.0394 | FAIL: stillness |
+| `2026-10-19_calibration_03` | 1.02 deg | 0.53 deg | 0.101 m | 0.010 | 1.0385 | PASS |
+| `2026-11-30_calibration_01`, A | 1.15 deg | 0.50 deg | 0.082 m | 0.009 | 1.0411 | PASS |
+| `2026-11-30_calibration_02`, A | 1.14 deg | 0.50 deg | 0.085 m | 0.009 | 1.0402 | PASS |
+| `2026-11-30_calibration_03`, B | 1.20 deg | 0.69 deg | 0.093 m | 0.008 | 1.0398 | PASS |
 
-Gyro bias about (-0.010, 0.011, -0.004) rad/s in all three.
+- Floor against gravity stays at 0.34 to 0.69 deg whatever the stance tilt: the mount is fine, and
+  the 1.1 deg limit has about 0.4 deg of margin.
+- Spot A gives 0.50 deg twice; spot B 0.69 deg. The 0.19 deg between them is the floor itself.
+- Gyro bias about (-0.010, 0.011, -0.004) rad/s in all six.
 
 ## Limits
 
-- **Floor against gravity is not fully steady.** On the bags above it rises with the stance tilt
-  (0.63 to 1.05 deg), so the 1.1 deg limit leaves little margin. Either the robot
-  stood on different spots of a floor that is not quite flat, or the IMU axes are not exactly the
-  body axes. Several calibrations on one spot, sitting the robot down between them, tell which.
-- `range_offset` assumes one constant offset for every range. Over all floor points it gives about
-  0.11 m; over the floor within 1.6 m only, an earlier analysis gave 0.128 m, so the offset may
+- The floor comes from a random sample of 40000 points. Different seeds on one bag agree within
+  about 0.1 deg, and a live run can differ from its bag by as much, since the two keep slightly
+  different scans.
+- `range_offset` assumes one constant offset for every range. It reads 0.082 to 0.101 m on the bags
+  above; over the floor within 1.6 m only, an earlier analysis gave 0.128 m, so the offset may
   change with range. Check it against a wall at several taped distances before relying on it.
 - The bag source needs `/calibration/phase`. Bags recorded without it (the old calib and standstill
   bags, the mapping bags) cannot be calibrated as they are; mapping bags also lack
@@ -243,9 +282,9 @@ Gyro bias about (-0.010, 0.011, -0.004) rad/s in all three.
 |---|---|---|
 | `buffer` | `CalibrationBuffer`: samples of the still phase, scans matched with their copy | no |
 | `fitting` | Kabsch rigid fit (points), angle between two rotations | no |
-| `floor` | RANSAC floor plane with a least-squares refit, range offset, angle between two directions | no |
+| `floor` | RANSAC floor plane with repeated least-squares refits, range offset, angle between two directions | no |
 | `imu_fit` | mean and std of 3D samples | no |
-| `calibrate` | the whole calibration and its checks | no |
+| `calibrate` | the whole calibration: floor and range offset in rounds, then the checks | no |
 | `report` | the report lines and the parameter file | no |
 | `messages` | topic names, message conversions | yes |
 | `bag_source` | `read_bag()`: a bag into the buffer | yes |
