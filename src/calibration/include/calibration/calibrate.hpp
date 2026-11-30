@@ -11,13 +11,13 @@
 
 namespace calibration {
     // quality limits. A result outside its limit fails its check, and a failed calibration writes
-    // no parameter file. Defaults: our Go2 on 2026-10-13 (value in brackets) with a wide margin.
+    // no parameter file. Defaults: the measured values (in brackets) with a margin.
     struct Limits {
-        double min_matched_points = 1000.0;       // lidar points paired with their copy (151577)
+        double min_matched_points = 1000.0;       // lidar points paired with their copy (140000 to 160000)
         double max_mount_error_mm = 1.0;          // lidar_to_body error rms: the firmware's own copy (0.000)
-        double max_floor_gravity_tilt_deg = 1.1;  // floor normal after lidar_to_body against gravity (0.63 to 1.05)
-        double max_still_noise = 0.02;  // stillness: largest std of the body gyroscope, rad/s (0.010 on 2026-10-19)
-        double max_accel_scale_error = 0.1;  // |accel_scale - 1| of the body IMU (0.04 on 2026-10-19)
+        double max_floor_gravity_tilt_deg = 1.1;  // floor normal after lidar_to_body against gravity (0.34 to 0.69)
+        double max_still_noise = 0.02;       // stillness: largest std of the body gyroscope, rad/s (0.008 to 0.010)
+        double max_accel_scale_error = 0.1;  // |accel_scale - 1| of the body IMU (0.04)
     };
 
     // What Point-LIO takes as g (G_m_s2 in its common_lib.h): accel_scale makes the still body

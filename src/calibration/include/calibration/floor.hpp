@@ -16,7 +16,7 @@ namespace calibration {
     };
 
     struct FloorSearch {
-        double min_distance = 0.2;  // the Go2 lidar sits about 0.3 to 0.4 m above the floor
+        double min_distance = 0.2;  // min distance from lidar to floor
         double max_distance = 0.7;
         double tolerance = 0.03;  // metres from the plane that still count as on it
         int iterations = 600;
@@ -42,7 +42,7 @@ namespace calibration {
 
     // A lidar whose every range reads `offset` metres too long bends a flat plane into a bowl: a
     // point whose ray meets the plane normal at angle a appears at distance + offset * cos(a) from
-    // the lidar, deepest straight below. The Go2 L1 read about +0.12 m on 2026-10-13.
+    // the lidar, deepest straight below.
     struct RangeOffset {
         double offset = 0.0;    // metres; the correction shortens every ray by this much
         double distance = 0.0;  // the true distance from the lidar to the plane, metres
