@@ -50,8 +50,8 @@ their own pages: [go2_preprocessor](./go2_preprocessor.qd) and [map_builder](./m
 
 ## Quick start
 
-The normal way, on the robot computer. The script checks the topics, the disk and the calibration,
-and then calls the launch file:
+The normal way, on the robot computer. The script checks the topics, the disk and the calibration
+(it must be at most 15 minutes old), and then calls the launch file:
 
 ```bash
 tools/mapping/map.sh

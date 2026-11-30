@@ -6,7 +6,7 @@ repository clone, inside tmux so a Wi-Fi drop does not kill them:
 ```bash
 ssh go2
 tmux new -s map
-~/unitree_go2/tools/mapping/calibration.sh     # 1. the robot moves by itself for about 100 s
+~/unitree_go2/tools/mapping/calibration.sh     # 1. the robot stands still for about 30 s
 ~/unitree_go2/tools/mapping/map.sh             # 2. walk; Ctrl-C stops and saves the map
 ```
 
@@ -16,9 +16,13 @@ tmux new -s map
 | `map.sh [--bag]` | runs `mapping.launch.py` (preprocessor, Point-LIO, map_builder) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
 | `common.sh` | (sourced) the shared checks | |
 
-The two run at different moments and share one file: `current.yaml`. Calibrate when the lidar was
-moved, and at the start of a session until it is known how much the body gyroscope bias changes
-between days. `map.sh` prints the age of the calibration it uses.
+The two run one after the other and share one file: `current.yaml`. Calibrate at the spot where the
+map starts, right before mapping: the range offset belongs to the floor under the robot, and the body
+gyroscope bias drifts. `map.sh` refuses a calibration more than 15 minutes old.
+
+Example: calibrated at 10:00, `map.sh` at 10:10 starts (10 min old); at 11:00 it refuses (60 min
+old). After a reboot the robot clock falls back to late September, so a calibration made before the
+reboot looks like it is from the future: `map.sh` refuses that too.
 
 ## Before the first session
 
@@ -37,16 +41,18 @@ The scripts source `~/unitree_ros2/setup.sh` and `install/setup.bash` themselves
 
 1. Checks the lidar and body topics, that no calibration or mapping runs already, the clock (the
    date names the files) and the free disk.
-2. Waits for Enter, then records the bag and runs the calibration. Ctrl-C at any moment stops the
-   robot.
+2. Waits for Enter, then records the bag and runs the calibration. Stand the robot up with the
+   remote first and step away: it must stand still for about 30 s. Nothing moves; Ctrl-C cancels.
 3. Every check passes: the new file is written and `current.yaml` points to it. A check fails, or
    Ctrl-C: no file, `current.yaml` keeps pointing to the old one, and the bag is kept to run the
    calibration again offline (`-p bag:=<bag folder>` on the laptop).
 4. Prints the commands to copy the file and the bag to the laptop.
 
+It takes no arguments.
+
 ## map.sh
 
-1. Checks that `current.yaml` exists, that nothing runs already, the topics, the `/utlidar/cloud`
+1. Checks that `current.yaml` exists and is at most 15 minutes old, that nothing runs already, the topics, the `/utlidar/cloud`
    rate (about 15.4 Hz) and the free disk.
 2. Waits for Enter with the robot standing still, starts the stack, and prints KEEP THE ROBOT STILL
    for the first 10 s: launch takes about 3 s, then Point-LIO measures gravity and builds its first
