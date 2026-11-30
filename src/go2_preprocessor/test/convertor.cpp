@@ -72,12 +72,8 @@ TEST_F(ConvertorTest, MessageHasTheGo2Layout)
         std::uint8_t datatype;
     };
     const ExpectedField expected[] = {
-        {"x", 0, PointField::FLOAT32},
-        {"y", 4, PointField::FLOAT32},
-        {"z", 8, PointField::FLOAT32},
-        {"intensity", 16, PointField::FLOAT32},
-        {"ring", 20, PointField::UINT16},
-        {"time", 24, PointField::FLOAT32},
+        {"x", 0, PointField::FLOAT32},          {"y", 4, PointField::FLOAT32},    {"z", 8, PointField::FLOAT32},
+        {"intensity", 16, PointField::FLOAT32}, {"ring", 20, PointField::UINT16}, {"time", 24, PointField::FLOAT32},
     };
 
     ASSERT_EQ(message.fields.size(), std::size(expected));

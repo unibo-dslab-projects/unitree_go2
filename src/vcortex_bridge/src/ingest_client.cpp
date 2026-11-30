@@ -18,7 +18,7 @@ namespace vcortex_bridge {
         constexpr std::chrono::seconds kIdleTimeout{5};
         constexpr std::chrono::seconds kFirstRetry{1};
         constexpr std::chrono::seconds kLastRetry{10};
-    } // namespace
+    }  // namespace
 
     IngestClient::IngestClient(std::string host, std::string port, std::string hello, Log log)
         : host_(std::move(host)), port_(std::move(port)), hello_(std::move(hello)), log_(std::move(log))
@@ -46,7 +46,7 @@ namespace vcortex_bridge {
             }
             queue_.push_back(std::move(frame));
             if (queue_.size() == 1) {
-                write_next(); // otherwise the write already running takes it next
+                write_next();  // otherwise the write already running takes it next
             }
         });
     }

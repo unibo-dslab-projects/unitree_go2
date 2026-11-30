@@ -11,7 +11,7 @@
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_types.h>
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     if (argc != 3) {
         std::fprintf(stderr, "Usage: voxel_count <pcd_file> <voxel_size>\n");
@@ -27,7 +27,7 @@ int main(int argc, char** argv)
 
     std::vector<map_builder::Point> points;
     points.reserve(cloud.size());
-    for (const auto& point : cloud.points) {
+    for (const auto &point : cloud.points) {
         points.emplace_back(map_builder::Point{point.x, point.y, point.z, point.intensity});
     }
 

@@ -84,11 +84,11 @@ constexpr Box kUnitBox{-1.0F, 1.0F, -1.0F, 1.0F, -1.0F, 1.0F};
 TEST(RemoveRobotPoints, DropsOnlyPointsInsideAndKeepsTheOrder)
 {
     const std::vector<Point> points{
-        Point{2.0F, 0.0F, 0.0F, 1.0F, 0, 0.0F},    // outside
-        Point{0.0F, 0.0F, 0.0F, 2.0F, 0, 0.0F},    // inside
-        Point{0.0F, 0.0F, 5.0F, 3.0F, 0, 0.0F},    // outside
-        Point{0.5F, -0.5F, 0.5F, 4.0F, 0, 0.0F},   // inside
-        Point{-3.0F, 0.0F, 0.0F, 5.0F, 0, 0.0F},   // outside
+        Point{2.0F, 0.0F, 0.0F, 1.0F, 0, 0.0F},   // outside
+        Point{0.0F, 0.0F, 0.0F, 2.0F, 0, 0.0F},   // inside
+        Point{0.0F, 0.0F, 5.0F, 3.0F, 0, 0.0F},   // outside
+        Point{0.5F, -0.5F, 0.5F, 4.0F, 0, 0.0F},  // inside
+        Point{-3.0F, 0.0F, 0.0F, 5.0F, 0, 0.0F},  // outside
     };
 
     const std::vector<Point> kept = remove_robot_points(points, kUnitBox);

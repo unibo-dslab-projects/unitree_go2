@@ -45,7 +45,7 @@ namespace vcortex_bridge {
         // session that has the map; deltas and poses go only to it
         std::uint64_t synced_session_ = 0;
         std::uint32_t run_id_ = 0;
-        std::uint64_t seq_ = 0; // last delta the backend has
+        std::uint64_t seq_ = 0;  // last delta the backend has
         std::optional<std::chrono::steady_clock::time_point> map_requested_;
         // a delta can overtake the map answer it follows: keep it until the map is sent
         std::vector<go2_mapping_msgs::msg::MapDelta::ConstSharedPtr> deltas_while_waiting_;

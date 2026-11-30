@@ -1,4 +1,4 @@
-// Unit tests for fit_rotation(), fit_rigid() and angle_between_deg().
+// Unit tests for fit_rigid() and angle_between_deg().
 #include "go2_calibration/fitting.hpp"
 
 #include <gtest/gtest.h>
@@ -12,13 +12,12 @@
 namespace go2_calibration {
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
 // angle_between_deg() takes an arc cosine, which turns rounding of 1e-16 into about 1e-6 deg.
 constexpr double kAngleToleranceDeg = 1e-4;
 
 double radians(double degrees)
 {
-    return degrees * kPi / 180.0;
+    return degrees * EIGEN_PI / 180.0;
 }
 
 // The lidar-to-body rotation of our Go2, from the firmware's own transform (2026-09-28 bags):
@@ -36,9 +35,8 @@ std::vector<Eigen::Vector3d> spread_vectors()
     return {{1.0, 0.0, 0.0}, {0.0, 2.0, 0.0}, {0.0, 0.0, 0.5}, {1.0, 1.0, 1.0}, {-0.3, 0.8, -1.2}, {2.0, -1.0, 0.4}};
 }
 
-std::vector<Eigen::Vector3d> transformed(
-    const std::vector<Eigen::Vector3d> &vectors, const Eigen::Matrix3d &rotation,
-    const Eigen::Vector3d &translation = Eigen::Vector3d::Zero())
+std::vector<Eigen::Vector3d> transformed(const std::vector<Eigen::Vector3d> &vectors, const Eigen::Matrix3d &rotation,
+                                         const Eigen::Vector3d &translation = Eigen::Vector3d::Zero())
 {
     std::vector<Eigen::Vector3d> result;
     for (const Eigen::Vector3d &vector : vectors) {
@@ -47,37 +45,25 @@ std::vector<Eigen::Vector3d> transformed(
     return result;
 }
 
-TEST(FitRotation, RecoversAKnownRotation)
-{
-    const std::vector<Eigen::Vector3d> from = spread_vectors();
-
-    const RotationFit fit = fit_rotation(from, transformed(from, go2_lidar_to_body()));
-
-    EXPECT_LT(angle_between_deg(fit.rotation, go2_lidar_to_body()), kAngleToleranceDeg);
-    EXPECT_NEAR(fit.rms, 0.0, 1e-12);
-    EXPECT_EQ(fit.samples, from.size());
-}
-
 // A mirror image (z flipped) is no rotation: the fit must still return a proper rotation
 // (determinant +1) and show the mismatch in rms. A plain SVD without the sign fix fails this.
-TEST(FitRotation, NeverReturnsAMirrorImage)
+TEST(FitRigid, NeverReturnsAMirrorImage)
 {
     const std::vector<Eigen::Vector3d> from = spread_vectors();
     const Eigen::Matrix3d mirror = Eigen::Vector3d(1.0, 1.0, -1.0).asDiagonal();
 
-    const RotationFit fit = fit_rotation(from, transformed(from, mirror));
+    const RigidFit fit = fit_rigid(from, transformed(from, mirror));
 
     EXPECT_NEAR(fit.rotation.determinant(), 1.0, 1e-9);
     EXPECT_GT(fit.rms, 0.1);
 }
 
-TEST(FitRotation, RejectsUnequalOrTooFewPairs)
+TEST(FitRigid, RejectsUnequalOrTooFewPairs)
 {
     const std::vector<Eigen::Vector3d> two = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}};
     const std::vector<Eigen::Vector3d> three = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
 
-    EXPECT_THROW(fit_rotation(two, two), std::invalid_argument);
-    EXPECT_THROW(fit_rotation(three, two), std::invalid_argument);
+    EXPECT_THROW(fit_rigid(two, two), std::invalid_argument);
     EXPECT_THROW(fit_rigid(three, two), std::invalid_argument);
 }
 
@@ -97,7 +83,7 @@ TEST(FitRigid, RecoversRotationAndTranslation)
 
 TEST(AngleBetween, QuarterTurnIsNinetyDegrees)
 {
-    const Eigen::Matrix3d quarter = Eigen::AngleAxisd(kPi / 2.0, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+    const Eigen::Matrix3d quarter = Eigen::AngleAxisd(EIGEN_PI / 2.0, Eigen::Vector3d::UnitZ()).toRotationMatrix();
 
     EXPECT_NEAR(angle_between_deg(Eigen::Matrix3d::Identity(), quarter), 90.0, 1e-9);
     EXPECT_NEAR(angle_between_deg(quarter, quarter), 0.0, kAngleToleranceDeg);

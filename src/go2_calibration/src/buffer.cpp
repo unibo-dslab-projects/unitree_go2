@@ -11,29 +11,17 @@ namespace go2_calibration {
             return;
         }
         phase_ = phase_name;
-        use_ = use_of(phase_name);
+        is_still_ = phase_name == "still";
         // A scan whose copy has not arrived by now never will be matched.
         waiting_lidar_.clear();
         waiting_body_.clear();
     }
 
-    void CalibrationBuffer::add_lidar_imu(std::int64_t time_ns, const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
+    void CalibrationBuffer::add_body_imu(const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
     {
-        if (use_ == Use::still) {
-            data_.still_gyro.push_back(gyro);
-            data_.still_accel.push_back(accel);
-        } else if (use_ == Use::moving) {
-            data_.moving_lidar_gyro.push_back(TimedVector{time_ns, gyro});
-        }
-    }
-
-    void CalibrationBuffer::add_body_imu(std::int64_t time_ns, const Eigen::Vector3d &gyro, const Eigen::Vector3d &accel)
-    {
-        if (use_ == Use::still) {
+        if (is_still_) {
             data_.still_body_gyro.push_back(gyro);
             data_.still_body_accel.push_back(accel);
-        } else if (use_ == Use::moving) {
-            data_.moving_body_gyro.push_back(TimedVector{time_ns, gyro});
         }
     }
 
@@ -57,10 +45,9 @@ namespace go2_calibration {
         ++data_.scans;
     }
 
-    /// Returns if the buffer wants more scans, i.e. it is still calibrating.
     bool CalibrationBuffer::wants_scans() const
     {
-        return use_ == Use::still && data_.scans < max_scans_;
+        return is_still_ && data_.scans < max_scans_;
     }
 
     const CalibrationData &CalibrationBuffer::data() const

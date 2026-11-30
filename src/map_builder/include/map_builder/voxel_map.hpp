@@ -23,11 +23,11 @@ namespace map_builder {
         std::int32_t y = 0;
         std::int32_t z = 0;
 
-        bool operator==(const VoxelKey& other) const;
+        bool operator==(const VoxelKey &other) const;
     };
 
     struct VoxelKeyHash {
-        std::size_t operator()(const VoxelKey& key) const;
+        std::size_t operator()(const VoxelKey &key) const;
     };
 
     // running sums instead of the points: memory stays fixed however long the robot walks
@@ -55,13 +55,13 @@ namespace map_builder {
         double voxel_size() const;
 
     private:
-        VoxelKey key_of(const Point& point) const;
-        Point mean_of(const VoxelKey& key, const VoxelStatistics& statistics) const;
-        void mark_pending(const VoxelKey& key, VoxelStatistics& statistics);
+        VoxelKey key_of(const Point &point) const;
+        Point mean_of(const VoxelKey &key, const VoxelStatistics &statistics) const;
+        void mark_pending(const VoxelKey &key, VoxelStatistics &statistics);
 
         double voxel_size_;
         std::unordered_map<VoxelKey, VoxelStatistics, VoxelKeyHash> voxels_;
         // keys, not points: the delta must carry the mean at send time, not at insert time
         std::vector<VoxelKey> pending_;
     };
-} // namespace map_builder
+}  // namespace map_builder

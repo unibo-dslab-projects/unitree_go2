@@ -11,8 +11,7 @@ namespace go2_calibration {
     std::vector<std::string> describe(const Calibration &calibration);
 
     // ROS 2 parameter file for the node `node_name`: describe() as comments, then lidar_to_body,
-    // body_imu (gyro_bias, accel_scale) and range_offset. The lidar IMU results stay in the
-    // comments: go2_preprocessor does not use that IMU. `source` says where the data came from
+    // body_imu (gyro_bias, accel_scale) and range_offset. `source` says where the data came from
     // (a bag or the live run), `created` when.
     std::string to_parameter_file(
         const Calibration &calibration, const std::string &node_name, const std::string &source,

@@ -38,7 +38,7 @@ If a check fails, the report shows FAIL and **no file is written**.
                       \                              /
                        set_phase / add_lidar_imu / add_body_imu / add_scan
                                      |
-                              CalibrationBuffer   (sorts samples by phase: still, moving, none)
+                              CalibrationBuffer   (keeps the samples of the still phase)
                                      |
                                calibrate()  ->  checks  ->  go2_calibration.yaml
 ```
@@ -215,8 +215,8 @@ floor tilt (2.05 and 2.83 deg), and `calibration_02` also the still noise.
 
 | File | Does | ROS |
 |---|---|---|
-| `sequence` | the phases, the command at each moment, which phases are still or moving | no |
-| `buffer` | `CalibrationBuffer`: samples sorted by phase, scans matched with their copy | no |
+| `sequence` | the phases and the command at each moment | no |
+| `buffer` | `CalibrationBuffer`: samples of the still phase, scans matched with their copy | no |
 | `fitting` | Kabsch rotation fit (vectors) and rigid fit (points) | no |
 | `floor` | RANSAC floor plane with a least-squares refit, tilt from +z, range offset | no |
 | `imu_fit` | pairing by time, IMU rotation with lag search, axis spread, statistics, leak | no |

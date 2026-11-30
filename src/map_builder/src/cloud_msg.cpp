@@ -6,7 +6,8 @@
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 
 namespace map_builder {
-    std::vector<Point> from_message(const sensor_msgs::msg::PointCloud2 &message) {
+    std::vector<Point> from_message(const sensor_msgs::msg::PointCloud2 &message)
+    {
         std::vector<Point> points;
         const std::size_t point_count = static_cast<std::size_t>(message.width) * message.height;
 
@@ -36,20 +37,17 @@ namespace map_builder {
         return points;
     }
 
-    sensor_msgs::msg::PointCloud2 to_message(const std::vector<Point> &points, const std_msgs::msg::Header &header) {
+    sensor_msgs::msg::PointCloud2 to_message(const std::vector<Point> &points, const std_msgs::msg::Header &header)
+    {
         using sensor_msgs::msg::PointField;
 
         sensor_msgs::msg::PointCloud2 cloud;
         cloud.header = header;
 
         sensor_msgs::PointCloud2Modifier modifier(cloud);
-        modifier.setPointCloud2Fields(5,
-            "x", 1, PointField::FLOAT32,
-            "y", 1, PointField::FLOAT32,
-            "z", 1, PointField::FLOAT32,
-            "intensity", 1, PointField::FLOAT32,
-            "num_scan_seen", 1, PointField::UINT32
-        );
+        modifier.setPointCloud2Fields(
+            5, "x", 1, PointField::FLOAT32, "y", 1, PointField::FLOAT32, "z", 1, PointField::FLOAT32, "intensity", 1,
+            PointField::FLOAT32, "num_scan_seen", 1, PointField::UINT32);
         modifier.resize(points.size());
         cloud.is_dense = true;
 

@@ -31,7 +31,7 @@ namespace map_builder {
             return value;
         }
 
-    } // namespace
+    }  // namespace
 
     bool VoxelKey::operator==(const VoxelKey &other) const
     {
@@ -42,16 +42,13 @@ namespace map_builder {
     {
         // cast necessary cause multiplying signed numbers can overflow
         // also called 'spatial hashing'
-        return (static_cast<std::size_t>(key.x) * kPrimeX) ^
-                static_cast<std::size_t>(key.y) * kPrimeY ^
-                static_cast<std::size_t>(key.z) * kPrimeZ;
+        return (static_cast<std::size_t>(key.x) * kPrimeX) ^ static_cast<std::size_t>(key.y) * kPrimeY ^
+               static_cast<std::size_t>(key.z) * kPrimeZ;
     }
 
-    VoxelMap::VoxelMap(double voxel_size)
-        : voxel_size_(voxel_size)
+    VoxelMap::VoxelMap(double voxel_size) : voxel_size_(voxel_size)
     {
-        if (!(voxel_size > 0.0))
-        {
+        if (!(voxel_size > 0.0)) {
             throw std::invalid_argument("voxel_size must be positive");
         }
     }
@@ -59,10 +56,8 @@ namespace map_builder {
     std::size_t VoxelMap::insert(const std::vector<Point> &points, std::uint64_t scan_index)
     {
         std::size_t new_voxel_count = 0;
-        for (const auto &point : points)
-        {
-            if (!is_finite(point))
-            {
+        for (const auto &point : points) {
+            if (!is_finite(point)) {
                 continue;
             }
             const VoxelKey key = key_of(point);
@@ -77,13 +72,11 @@ namespace map_builder {
             // every point moves the mean, so the cube goes out with the next delta
             mark_pending(key, statistics);
 
-            if (is_new || statistics.last_scan_index != scan_index)
-            {
+            if (is_new || statistics.last_scan_index != scan_index) {
                 statistics.last_scan_index = scan_index;
                 ++statistics.num_scan_seen;
             }
-            if (is_new)
-            {
+            if (is_new) {
                 ++new_voxel_count;
             }
         }
@@ -94,8 +87,7 @@ namespace map_builder {
     {
         std::vector<Point> changed;
         changed.reserve(pending_.size());
-        for (const VoxelKey &key : pending_)
-        {
+        for (const VoxelKey &key : pending_) {
             VoxelStatistics &statistics = voxels_.at(key);
             statistics.is_pending = false;
             changed.push_back(mean_of(key, statistics));
@@ -108,8 +100,7 @@ namespace map_builder {
     {
         std::vector<Point> all_points;
         all_points.reserve(voxels_.size());
-        for (const auto &[key, statistics] : voxels_)
-        {
+        for (const auto &[key, statistics] : voxels_) {
             all_points.push_back(mean_of(key, statistics));
         }
         return all_points;
@@ -120,7 +111,8 @@ namespace map_builder {
         return voxels_.size();
     }
 
-    double VoxelMap::voxel_size() const {
+    double VoxelMap::voxel_size() const
+    {
         return voxel_size_;
     }
 
@@ -150,11 +142,10 @@ namespace map_builder {
     void VoxelMap::mark_pending(const VoxelKey &key, VoxelStatistics &statistics)
     {
         // a cube hit by many points inside one delta period is sent once
-        if (!statistics.is_pending)
-        {
+        if (!statistics.is_pending) {
             statistics.is_pending = true;
             pending_.push_back(key);
         }
     }
 
-} // namespace map_builder
+}  // namespace map_builder

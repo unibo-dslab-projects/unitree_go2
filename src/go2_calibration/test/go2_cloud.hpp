@@ -34,9 +34,9 @@ inline sensor_msgs::msg::PointCloud2 go2_cloud(const std::vector<Go2Point> &poin
     };
 
     sensor_msgs::msg::PointCloud2 cloud;
-    cloud.fields = {
-        field("x", 0, PointField::FLOAT32), field("y", 4, PointField::FLOAT32), field("z", 8, PointField::FLOAT32),
-        field("intensity", 16, PointField::FLOAT32), field("time", 24, PointField::FLOAT32)};
+    cloud.fields = {field("x", 0, PointField::FLOAT32), field("y", 4, PointField::FLOAT32),
+                    field("z", 8, PointField::FLOAT32), field("intensity", 16, PointField::FLOAT32),
+                    field("time", 24, PointField::FLOAT32)};
     if (with_ring) {
         cloud.fields.push_back(field("ring", 20, PointField::UINT16));
     }

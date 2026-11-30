@@ -9,13 +9,9 @@
 #include <pcl/point_types.h>
 #include <pcl/register_point_struct.h>
 
-POINT_CLOUD_REGISTER_POINT_STRUCT(map_builder::Point,
-    (float, x, x)
-    (float, y, y)
-    (float, z, z)
-    (float, intensity, intensity)
-    (std::uint32_t, num_scan_seen, num_scan_seen)
-)
+POINT_CLOUD_REGISTER_POINT_STRUCT(
+    map_builder::Point,
+    (float, x, x)(float, y, y)(float, z, z)(float, intensity, intensity)(std::uint32_t, num_scan_seen, num_scan_seen))
 
 namespace map_builder {
     namespace {
@@ -32,14 +28,13 @@ namespace map_builder {
             strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%S", &utc);
             return buffer;
         }
-    } // namespace
+    }  // namespace
 
     std::filesystem::path make_run_folder(const std::filesystem::path &output_dir, const std::uint64_t first_time_ns)
     {
         std::filesystem::path run_folder = output_dir / utc_name(first_time_ns);
 
-        for (int suffix = 1; std::filesystem::exists(run_folder); ++suffix)
-        {
+        for (int suffix = 1; std::filesystem::exists(run_folder); ++suffix) {
             run_folder = output_dir / (utc_name(first_time_ns) + "_" + std::to_string(suffix));
         }
 

@@ -11,8 +11,7 @@
 
 namespace go2_calibration {
     namespace {
-    constexpr double kPi = 3.14159265358979323846;
-    constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
+        constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
     }  // namespace
 
     std::optional<Plane> find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search)
@@ -51,12 +50,12 @@ namespace go2_calibration {
                 continue;
             }
 
-            const auto inliers = static_cast<std::size_t>(
-                std::count_if(sample.begin(), sample.end(), [&](const Eigen::Vector3d &point) {
+            const auto inliers =
+                static_cast<std::size_t>(std::count_if(sample.begin(), sample.end(), [&](const Eigen::Vector3d &point) {
                     return std::abs(normal.dot(point) + distance) < search.tolerance;
                 }));
             if (!best || inliers > best->inliers) {
-                best = Plane{normal, distance, inliers, sample.size()};
+                best = Plane{normal, distance, inliers};
             }
         }
         if (!best) {
@@ -90,7 +89,7 @@ namespace go2_calibration {
     double tilt_from_up_deg(const Eigen::Vector3d &direction)
     {
         const double cosine = std::clamp(direction.normalized().z(), -1.0, 1.0);
-        return std::acos(cosine) * 180.0 / kPi;
+        return std::acos(cosine) * 180.0 / EIGEN_PI;
     }
 
     RangeOffset fit_range_offset(const std::vector<Eigen::Vector3d> &points, const Plane &plane, double band)

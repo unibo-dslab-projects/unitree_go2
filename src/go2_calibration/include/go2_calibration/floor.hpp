@@ -13,7 +13,6 @@ namespace go2_calibration {
         Eigen::Vector3d normal = Eigen::Vector3d::UnitZ();
         double distance = 0.0;  // from the origin, metres
         std::size_t inliers = 0;
-        std::size_t checked = 0;  // points tested: a random subset of large clouds
     };
 
     struct FloorSearch {
@@ -28,7 +27,8 @@ namespace go2_calibration {
     // RANSAC: among the planes between min_distance and max_distance from the origin, the one with
     // the most points, then refitted by least squares through those points. In the raw cloud of a
     // standing robot that is the floor. Empty if none is found.
-    std::optional<Plane> find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search = FloorSearch{});
+    std::optional<Plane>
+    find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search = FloorSearch{});
 
     // angle between a direction and +z, in degrees: the tilt of a floor normal or of gravity.
     double tilt_from_up_deg(const Eigen::Vector3d &direction);
