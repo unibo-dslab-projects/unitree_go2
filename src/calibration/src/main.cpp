@@ -54,11 +54,11 @@ namespace {
 
         s.limits.min_matched_points = node.declare_parameter("limits.min_matched_points", s.limits.min_matched_points);
         s.limits.max_mount_error_mm = node.declare_parameter("limits.max_mount_error_mm", s.limits.max_mount_error_mm);
-        s.limits.max_floor_tilt_deg = node.declare_parameter("limits.max_floor_tilt_deg", s.limits.max_floor_tilt_deg);
+        s.limits.max_floor_gravity_tilt_deg =
+            node.declare_parameter("limits.max_floor_gravity_tilt_deg", s.limits.max_floor_gravity_tilt_deg);
         s.limits.max_still_noise = node.declare_parameter("limits.max_still_noise", s.limits.max_still_noise);
         s.limits.max_accel_scale_error =
             node.declare_parameter("limits.max_accel_scale_error", s.limits.max_accel_scale_error);
-        s.limits.max_body_tilt_deg = node.declare_parameter("limits.max_body_tilt_deg", s.limits.max_body_tilt_deg);
         return s;
     }
 

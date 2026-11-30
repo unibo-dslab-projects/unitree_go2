@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 
 namespace calibration {
     namespace {
+        constexpr int kFloorRounds = 10;
+
         Check at_least(const std::string &name, double value, double limit)
         {
             return Check{name, value, limit, true};
@@ -14,6 +17,22 @@ namespace calibration {
         Check at_most(const std::string &name, double value, double limit)
         {
             return Check{name, value, limit, false};
+        }
+
+        // every point moved range_offset back towards the lidar, as go2_preprocessor does; a point
+        // closer than the offset is dropped.
+        std::vector<Eigen::Vector3d>
+        without_range_offset(const std::vector<Eigen::Vector3d> &points, double range_offset)
+        {
+            std::vector<Eigen::Vector3d> shortened;
+            shortened.reserve(points.size());
+            for (const Eigen::Vector3d &point : points) {
+                const double range = point.norm();
+                if (range > range_offset) {
+                    shortened.push_back(point * (1.0 - range_offset / range));
+                }
+            }
+            return shortened;
         }
     }  // namespace
 
@@ -46,15 +65,28 @@ namespace calibration {
             throw std::runtime_error("no floor 0.2 to 0.7 m from the lidar: stand the robot on a flat floor");
         }
         result.floor = *floor;
-        result.floor_tilt_deg = tilt_from_up_deg(result.lidar_to_body.rotation * floor->normal);
-        result.range = fit_range_offset(data.floor_points, *floor);
+        // the offset bends the floor into a bowl, seen from one side only, so its plane tilts and the
+        // offset measured along that tilt is short: alternate the two until both settle
+        Plane bowl_middle = *floor;
+        std::optional<Plane> flat_floor;
+        for (int round = 0; round < kFloorRounds; ++round) {
+            result.range = fit_range_offset(data.floor_points, bowl_middle);
+            flat_floor = find_floor(without_range_offset(data.floor_points, result.range.offset));
+            if (!flat_floor) {
+                throw std::runtime_error("no floor left after taking out the range offset");
+            }
+            bowl_middle = *flat_floor;
+            bowl_middle.distance += result.range.offset / 2.0;  // the bowl spans distance to distance + offset
+        }
+        const Eigen::Vector3d floor_up_in_body = result.lidar_to_body.rotation * flat_floor->normal;
+        result.stance_tilt_deg = angle_between_directions_deg(floor_up_in_body, Eigen::Vector3d::UnitZ());
 
         // 2. Body IMU, robot still. A scale and not a bias: standing still shows only the reading
         // along gravity, which cannot tell the two apart, and Point-LIO's own acc_norm is a scale too.
         result.body_gyro_bias = mean_and_std(data.still_body_gyro);
         result.body_accel = mean_and_std(data.still_body_accel);
         result.accel_scale = kGravity / result.body_accel.mean.norm();
-        result.body_tilt_deg = tilt_from_up_deg(result.body_accel.mean);
+        result.floor_gravity_tilt_deg = angle_between_directions_deg(floor_up_in_body, result.body_accel.mean);
 
         // 3. Checks.
         result.checks = {
@@ -62,11 +94,10 @@ namespace calibration {
                 "stillness (body gyroscope std), rad/s", result.body_gyro_bias.std_dev.maxCoeff(),
                 limits.max_still_noise),
             at_most("body accel_scale error", std::abs(result.accel_scale - 1.0), limits.max_accel_scale_error),
-            at_most("body gravity tilt, deg", result.body_tilt_deg, limits.max_body_tilt_deg),
             at_least(
                 "matched lidar points", static_cast<double>(result.lidar_to_body.samples), limits.min_matched_points),
             at_most("lidar_to_body error rms, mm", result.lidar_to_body.rms * 1000.0, limits.max_mount_error_mm),
-            at_most("floor tilt after lidar_to_body, deg", result.floor_tilt_deg, limits.max_floor_tilt_deg),
+            at_most("floor against gravity, deg", result.floor_gravity_tilt_deg, limits.max_floor_gravity_tilt_deg),
         };
         return result;
     }

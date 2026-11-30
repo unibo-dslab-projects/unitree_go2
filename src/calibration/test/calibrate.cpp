@@ -32,7 +32,7 @@ Eigen::Vector3d lidar_position()
     return Eigen::Vector3d(0.282, 0.0, 0.0);
 }
 
-// The body IMU's own bias, and its still accelerometer: 9.42 like our Go2's, tilted 1 deg about x.
+// The body IMU's own bias, and its still accelerometer: 9.42 like our Go2's, tilted 0.5 deg about x.
 Eigen::Vector3d body_imu_bias()
 {
     return Eigen::Vector3d(-0.0097, 0.0108, -0.0041);  // rad/s
@@ -40,7 +40,7 @@ Eigen::Vector3d body_imu_bias()
 
 Eigen::Vector3d body_imu_still_accel()
 {
-    return Eigen::AngleAxisd(radians(1.0), Eigen::Vector3d::UnitX()) * Eigen::Vector3d(0.0, 0.0, 9.42);
+    return Eigen::AngleAxisd(radians(0.5), Eigen::Vector3d::UnitX()) * Eigen::Vector3d(0.0, 0.0, 9.42);
 }
 
 // Everything a Go2 standing still gives the buffer, with every lidar range `range_offset` metres
@@ -88,12 +88,12 @@ TEST(Calibrate, RecoversEveryFrameOfASyntheticGo2)
 
     EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
     EXPECT_LT((c.lidar_to_body.translation - lidar_position()).norm(), 1e-9);
-    EXPECT_LT(c.floor_tilt_deg, 1e-3);
+    EXPECT_LT(c.stance_tilt_deg, 1e-3);
     EXPECT_NEAR(c.range.offset, 0.0, 1e-6);
     EXPECT_NEAR(c.range.distance, 0.39, 1e-6);
     EXPECT_LT((c.body_gyro_bias.mean - body_imu_bias()).norm(), 1e-9);
     EXPECT_NEAR(c.accel_scale, 9.81 / 9.42, 1e-9);
-    EXPECT_NEAR(c.body_tilt_deg, 1.0, 1e-6);
+    EXPECT_NEAR(c.floor_gravity_tilt_deg, 0.5, 1e-3);  // flat floor, so the same 0.5 deg as gravity
     EXPECT_TRUE(c.passed());
 }
 
@@ -112,8 +112,9 @@ TEST(Calibrate, FailsTheScaleCheckForAnAccelerometerInAnotherUnit)
     EXPECT_FALSE(c.passed());
 }
 
-// Gravity 20 deg off +z: the body IMU axes are not the body axes, or the robot was not standing.
-TEST(Calibrate, FailsTheTiltCheckWhenGravityIsNotUp)
+// Gravity 20 deg off the floor normal: the body IMU axes are not the body axes, or the floor is a
+// slope.
+TEST(Calibrate, FailsTheFloorGravityCheckWhenGravityIsNotUp)
 {
     CalibrationData data = go2_data();
     for (Eigen::Vector3d &accel : data.still_body_accel) {
@@ -122,7 +123,7 @@ TEST(Calibrate, FailsTheTiltCheckWhenGravityIsNotUp)
 
     const Calibration c = calibrate(data);
 
-    EXPECT_FALSE(check_named(c, "body gravity tilt, deg").passed());
+    EXPECT_FALSE(check_named(c, "floor against gravity, deg").passed());
     EXPECT_FALSE(c.passed());
 }
 
@@ -135,6 +136,27 @@ TEST(Calibrate, MeasuresTheRangeOffsetFromTheFloor)
     EXPECT_NEAR(c.range.offset, 0.12, 0.01);
     EXPECT_NEAR(c.range.distance, 0.39, 0.01);
     EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
+}
+
+// The L1 sees the floor ahead only, so the bowl a range offset makes is lopsided and a plane fitted
+// to it tilts. With the offset taken out first, the floor is flat again.
+TEST(Calibrate, FindsALevelFloorDespiteTheRangeOffset)
+{
+    CalibrationData data = go2_data(0.12);
+    const Eigen::Matrix3d lidar_to_body = go2_lidar_to_body();
+    std::vector<Eigen::Vector3d> floor_ahead;
+    for (const Eigen::Vector3d &point : data.floor_points) {
+        if ((lidar_to_body * point + lidar_position()).x() > 0.5) {
+            floor_ahead.push_back(point);
+        }
+    }
+    data.floor_points = floor_ahead;
+
+    const Calibration c = calibrate(data);
+
+    EXPECT_LT(c.stance_tilt_deg, 0.01);
+    EXPECT_NEAR(c.floor_gravity_tilt_deg, 0.5, 0.01);
+    EXPECT_NEAR(c.range.offset, 0.12, 1e-3);  // measured along the tilted bowl it read 0.074
 }
 
 TEST(Calibrate, FailsTheStillnessCheckWhenTheRobotWasNotStill)

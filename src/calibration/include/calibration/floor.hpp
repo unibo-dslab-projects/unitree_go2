@@ -16,26 +16,33 @@ namespace calibration {
     };
 
     struct FloorSearch {
-        double min_distance = 0.2;  // the Go2 lidar sits about 0.3 to 0.4 m above the floor
+        double min_distance = 0.2;  // min distance from lidar to floor
         double max_distance = 0.7;
         double tolerance = 0.03;  // metres from the plane that still count as on it
         int iterations = 600;
+        double refit_band = 0.08;  // metres
+        int refit_rounds = 10;
         std::size_t max_points = 40000;
         unsigned int seed = 1;  // fixed, so every run gives the same answer
     };
 
     // RANSAC: among the planes between min_distance and max_distance from the origin, the one with
-    // the most points, then refitted by least squares through those points. In the raw cloud of a
-    // standing robot that is the floor. Empty if none is found.
+    // the most points within tolerance. Then refit_rounds times: the least-squares plane through
+    // the points within refit_band of the current plane, so the result does not depend on the seed.
+    // In the raw cloud of a standing robot that is the floor; inliers counts the points of the last
+    // refit. Empty if none is found.
     std::optional<Plane>
     find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search = FloorSearch{});
 
-    // angle between a direction and +z, in degrees: the tilt of a floor normal or of gravity.
-    double tilt_from_up_deg(const Eigen::Vector3d &direction);
+    /// Angle between two directions, in degrees, 0 to 180. Vector lengths do not matter. Used for
+    /// the tilt of a floor normal or of gravity against +z, and for the floor against gravity.
+    /// Not angle_between_deg (fitting.hpp): that one compares two rotations, and an Eigen
+    /// expression converts to both, so one name would make every call ambiguous.
+    double angle_between_directions_deg(const Eigen::Vector3d &a, const Eigen::Vector3d &b);
 
     // A lidar whose every range reads `offset` metres too long bends a flat plane into a bowl: a
     // point whose ray meets the plane normal at angle a appears at distance + offset * cos(a) from
-    // the lidar, deepest straight below. The Go2 L1 read about +0.12 m on 2026-10-13.
+    // the lidar, deepest straight below.
     struct RangeOffset {
         double offset = 0.0;    // metres; the correction shortens every ray by this much
         double distance = 0.0;  // the true distance from the lidar to the plane, metres

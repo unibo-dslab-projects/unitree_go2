@@ -13,7 +13,7 @@
 
 namespace calibration {
     // The topics both sources use. ROS parameters of the node (topics.*), so another setup can
-    // rename them; the message types are the Go2's.
+    // rename them.
     struct Topics {
         std::string cloud = "/utlidar/cloud";            // sensor_msgs/PointCloud2, lidar frame
         std::string cloud_base = "/utlidar/cloud_base";  // sensor_msgs/PointCloud2, the same points, body frame

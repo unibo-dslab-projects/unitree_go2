@@ -51,8 +51,8 @@ namespace calibration {
             "lidar_to_body: " + std::to_string(c.scans) + " scans, " + std::to_string(c.lidar_to_body.samples) +
                 " matched points, error rms " + number(c.lidar_to_body.rms * 1000.0, 3) + " mm, max " +
                 number(c.lidar_to_body.max_error * 1000.0, 3) + " mm",
-            "floor: tilt " + number(c.floor_tilt_deg, 2) + " deg after lidar_to_body, lidar " +
-                number(c.range.distance, 3) + " m above it",
+            "floor: stance tilt " + number(c.stance_tilt_deg, 2) + " deg, against gravity " +
+                number(c.floor_gravity_tilt_deg, 2) + " deg, lidar " + number(c.range.distance, 3) + " m above it",
             "range_offset: " + number(c.range.offset, 3) +
                 " m (every lidar range reads this much too long), fit residual " +
                 number(c.range.residual * 1000.0, 1) + " mm over " + std::to_string(c.range.points) + " floor points",
@@ -60,8 +60,7 @@ namespace calibration {
                 vector_text(c.body_gyro_bias.mean, 6) + " rad/s, noise std " +
                 vector_text(c.body_gyro_bias.std_dev, 6) + " rad/s",
             "body_imu accel: mean " + vector_text(c.body_accel.mean, 3) + " m/s^2, |a| " +
-                number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4) + ", gravity " +
-                number(c.body_tilt_deg, 2) + " deg from +z",
+                number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4),
             "checks:",
         };
         for (const Check &check : c.checks) {
@@ -78,7 +77,7 @@ namespace calibration {
     {
         const Calibration &c = calibration;
         std::ostringstream out;
-        out << "# Go2 calibration for " << node_name << ", written by calibration on " << created << "\n"
+        out << "# Calibration for " << node_name << ", written by calibration on " << created << "\n"
             << "# from " << source << ".\n"
             << "# Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.\n"
             << "# body_imu is the IMU of /sportmodestate, already in body axes.\n"

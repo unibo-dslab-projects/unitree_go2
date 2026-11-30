@@ -12,6 +12,30 @@
 namespace calibration {
     namespace {
         constexpr double kMinCrossNorm = 1e-9;  // three points on (almost) one line give no plane
+
+        // least squares through the points within band of plane: the direction in which they spread
+        // least is the normal, kept on the side of the old one (towards the origin).
+        Plane refit_plane(const std::vector<Eigen::Vector3d> &points, const Plane &plane, double band)
+        {
+            Eigen::Vector3d centroid = Eigen::Vector3d::Zero();
+            std::vector<Eigen::Vector3d> near_plane;
+            for (const Eigen::Vector3d &point : points) {
+                if (std::abs(plane.normal.dot(point) + plane.distance) < band) {
+                    near_plane.push_back(point);
+                    centroid += point;
+                }
+            }
+            centroid /= static_cast<double>(near_plane.size());
+            Eigen::Matrix3d spread = Eigen::Matrix3d::Zero();
+            for (const Eigen::Vector3d &point : near_plane) {
+                spread += (point - centroid) * (point - centroid).transpose();
+            }
+            Eigen::Vector3d normal = Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d>(spread).eigenvectors().col(0);
+            if (normal.dot(plane.normal) < 0.0) {
+                normal = -normal;
+            }
+            return Plane{normal, -normal.dot(centroid), near_plane.size()};
+        }
     }  // namespace
 
     std::optional<Plane> find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search)
@@ -62,33 +86,17 @@ namespace calibration {
             return best;
         }
 
-        // Three random points give a rough normal; the least-squares plane through all the inliers
-        // (the direction in which they spread least) gives the precise one.
-        Eigen::Vector3d centroid = Eigen::Vector3d::Zero();
-        std::vector<Eigen::Vector3d> inliers;
-        for (const Eigen::Vector3d &point : sample) {
-            if (std::abs(best->normal.dot(point) + best->distance) < search.tolerance) {
-                inliers.push_back(point);
-                centroid += point;
-            }
+        // three random points give a rough normal; refits on all the floor points give the precise one
+        for (int round = 0; round < search.refit_rounds; ++round) {
+            best = refit_plane(sample, *best, search.refit_band);
         }
-        centroid /= static_cast<double>(inliers.size());
-        Eigen::Matrix3d spread = Eigen::Matrix3d::Zero();
-        for (const Eigen::Vector3d &point : inliers) {
-            spread += (point - centroid) * (point - centroid).transpose();
-        }
-        Eigen::Vector3d normal = Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d>(spread).eigenvectors().col(0);
-        if (normal.dot(best->normal) < 0.0) {  // keep it pointing towards the origin
-            normal = -normal;
-        }
-        best->normal = normal;
-        best->distance = -normal.dot(centroid);
         return best;
     }
 
-    double tilt_from_up_deg(const Eigen::Vector3d &direction)
+    double angle_between_directions_deg(const Eigen::Vector3d &a, const Eigen::Vector3d &b)
     {
-        const double cosine = std::clamp(direction.normalized().z(), -1.0, 1.0);
+        // rounding can push the cosine just past 1, where acos gives nan
+        const double cosine = std::clamp(a.normalized().dot(b.normalized()), -1.0, 1.0);
         return std::acos(cosine) * 180.0 / EIGEN_PI;
     }
 
