@@ -13,12 +13,11 @@ namespace calibration {
     // quality limits. A result outside its limit fails its check, and a failed calibration writes
     // no parameter file. Defaults: our Go2 on 2026-10-13 (value in brackets) with a wide margin.
     struct Limits {
-        double min_matched_points = 1000.0;  // lidar points paired with their copy (151577)
-        double max_mount_error_mm = 1.0;     // lidar_to_body error rms: the firmware's own copy (0.000)
-        double max_floor_tilt_deg = 2.0;     // floor normal after lidar_to_body against +z (0.75)
+        double min_matched_points = 1000.0;       // lidar points paired with their copy (151577)
+        double max_mount_error_mm = 1.0;          // lidar_to_body error rms: the firmware's own copy (0.000)
+        double max_floor_gravity_tilt_deg = 1.0;  // floor normal after lidar_to_body against gravity (0.61)
         double max_still_noise = 0.02;  // stillness: largest std of the body gyroscope, rad/s (0.010 on 2026-10-19)
         double max_accel_scale_error = 0.1;  // |accel_scale - 1| of the body IMU (0.04 on 2026-10-19)
-        double max_body_tilt_deg = 5.0;      // body IMU gravity against +z, robot standing (1.2 on 2026-10-19)
     };
 
     // What Point-LIO takes as g (G_m_s2 in its common_lib.h): accel_scale makes the still body
@@ -48,7 +47,6 @@ namespace calibration {
         VectorStats body_gyro_bias;  // rad/s
         VectorStats body_accel;      // m/s^2: gravity's reaction, plus the robot's stance tilt
         double accel_scale = 1.0;    // kGravity / |body_accel.mean|
-        double body_tilt_deg = 0.0;  // body_accel.mean against +z
         // floor normal after lidar_to_body, against body_accel.mean: the tilt the map floor starts
         // with, since Point-LIO levels the map by this gravity
         double floor_gravity_tilt_deg = 0.0;

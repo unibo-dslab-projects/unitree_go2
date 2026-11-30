@@ -110,7 +110,7 @@ TEST(Describe, ShowsTheBodyAccelerometer)
 {
     const std::string text = joined(describe(example()));
 
-    EXPECT_TRUE(contains(text, "|a| 9.420, accel_scale 1.0414, gravity 0.00 deg from +z"));
+    EXPECT_TRUE(contains(text, "|a| 9.420, accel_scale 1.0414\n"));
 }
 
 }  // namespace

@@ -60,8 +60,7 @@ namespace calibration {
                 vector_text(c.body_gyro_bias.mean, 6) + " rad/s, noise std " +
                 vector_text(c.body_gyro_bias.std_dev, 6) + " rad/s",
             "body_imu accel: mean " + vector_text(c.body_accel.mean, 3) + " m/s^2, |a| " +
-                number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4) + ", gravity " +
-                number(c.body_tilt_deg, 2) + " deg from +z",
+                number(c.body_accel.mean.norm(), 3) + ", accel_scale " + number(c.accel_scale, 4),
             "checks:",
         };
         for (const Check &check : c.checks) {
