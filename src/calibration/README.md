@@ -1,11 +1,15 @@
 # calibration
 
-Measures how the L1 lidar sits on a Unitree Go2, how far off the body IMU reads and how much too long
-the lidar measures, and writes the result as a ROS 2 parameter file for `go2_preprocessor`. The
-robot stands still for 30 s; nothing moves. Run it before every mapping session, at the spot where
-the map starts: `tools/mapping/map.sh` refuses a calibration older than 15 minutes.
+Before every mapping session the Go2 stands still for 30 s at the spot where the map starts. This
+program listens to the lidar and the body IMU while it stands there. It measures how the lidar sits
+on the body, how far off the body IMU reads and how much too long the lidar measures every distance.
+It writes the result as a ROS 2 parameter file for `go2_preprocessor`. If one check fails it writes
+nothing, so a bad calibration cannot reach the map. It never sends a command to the robot.
 
-Nothing about the frames is written in the code: every rotation is measured from data and every
+`tools/mapping/map.sh` refuses a calibration older than 15 minutes: the range offset belongs to the
+floor under the robot, and the gyroscope bias drifts.
+
+Nothing about the frames is typed into the code: every rotation is measured from data and every
 result is checked. That is the difference from CMU's `calibrate_imu`, which keeps its robot's lidar
 rotation in the code and only measures bias and leak inside it; on our firmware that rotation is
 wrong by about 25 deg and CMU's method cannot see it.
@@ -14,19 +18,58 @@ wrong by about 25 deg and CMU's method cannot see it.
 
 All from the still robot.
 
-| Result | From | Check (default limit) |
-|---|---|---|
-| `lidar_to_body` (rotation, translation) | `/utlidar/cloud` against its copy `/utlidar/cloud_base` | matched points (at least 1000), fit error rms (at most 1 mm) |
-| floor tilt | the floor in the raw cloud, turned by `lidar_to_body` | at most 2 deg |
-| `range_offset` | how the flat floor bends into a bowl (every range a constant too long) | reported, no limit |
-| `body_imu.gyro_bias` | body gyroscope of `/sportmodestate` | stillness: gyroscope std (at most 0.02 rad/s) |
-| `body_imu.accel_scale` | 9.81 over the length of the still body accelerometer reading | at most 0.1 away from 1 |
-| body gravity direction | still body accelerometer against +z | at most 5 deg |
+| Result | From | In the file | Check (default limit) |
+|---|---|---|---|
+| `lidar_to_body` (rotation, translation) | `/utlidar/cloud` against its copy `/utlidar/cloud_base` | yes | matched points (at least 1000), fit error rms (at most 1 mm) |
+| `range_offset` | how the flat floor bends into a bowl (every range a constant too long) | yes | none yet |
+| `body_imu.gyro_bias` | body gyroscope of `/sportmodestate` | yes | stillness: gyroscope std (at most 0.02 rad/s) |
+| `body_imu.accel_scale` | 9.81 over the length of the still body accelerometer reading | yes | at most 0.1 away from 1 |
+| floor against gravity | the floor normal after `lidar_to_body`, against the still body accelerometer | no | at most 1 deg |
+| stance tilt | the floor normal after `lidar_to_body`, against body +z | no | none, report only |
 
 The lidar's own IMU (`/utlidar/imu`) is not read: `go2_preprocessor` feeds Point-LIO the body IMU
 only, and the lidar accelerometer is synthetic.
 
 If a check fails, the report shows FAIL and **no file is written**.
+
+## Floor against gravity
+
+The one check that `lidar_to_body` is right.
+
+- `lidar_to_body` is the firmware's own transform: the fit copies it from `/utlidar/cloud_base`, so
+  its 0.000 mm error only says the copy is exact. A wrong firmware transform would be copied too.
+- The independent check: the floor the lidar sees, against the gravity the body IMU feels. Both
+  arrows point up (the floor normal towards the lidar, the still accelerometer reads the floor
+  pushing back), so on a flat floor with a right mount they are parallel.
+- Point-LIO treats the cloud and the IMU as one frame and levels the map by this gravity. So the
+  angle is also the tilt the map floor starts with.
+
+```mermaid
+flowchart TB
+  floor_points["floor points, lidar frame"] -->|find_floor| normal["floor normal"]
+  normal -->|"lidar_to_body.rotation"| floor_up["floor up, body frame"]
+  imu["/sportmodestate, still"] -->|mean| gravity["gravity, body frame"]
+  floor_up --> angle["angle between them"]
+  gravity --> angle
+  angle -->|"at most 1 deg"| check["check: floor against gravity"]
+  floor_up -->|"against +z"| stance["stance tilt: report only"]
+```
+
+**Why not against +z.** Body +z moves with the robot. Every time it stands up it leans a little
+differently, and the floor seen from the body leans with it. Point-LIO never sees that lean: it
+turns the whole map so gravity points down. Real numbers, `2026-10-19_calibration_03`:
+
+| Angle | Value |
+|---|---|
+| stance tilt (floor against +z) | 0.78 deg |
+| gravity against +z (accelerometer mean (-0.146, -0.133, 9.444)) | 1.20 deg |
+| floor against gravity | **0.63 deg** |
+
+The last one is the angle between the two arrows, not 1.20 - 0.78: the two leans point in different
+directions.
+
+The number goes to no other program. vCortex finds the floor of the finished map on its own, which
+also holds what happens during the walk.
 
 ## How it works
 
@@ -47,8 +90,7 @@ calls on the buffer, so the calibration never knows where its data came from.
 
 The live run waits up to 5 s for every sensor topic (phase `waiting`), records `still_s` seconds
 (phase `still`), then ends (phase `stopping`). It publishes the phase name on `/calibration/phase`
-at 50 Hz, so a bag recorded alongside can be replayed later with `bag:=`. It sends no command to the
-robot.
+at 50 Hz, so a bag recorded alongside can be replayed later with `bag:=`.
 
 ## Run
 
@@ -94,14 +136,33 @@ All are ROS parameters (`-p name:=value`, or `--params-file`); the defaults suit
 | `still_s` | 30 | live only: seconds of the still phase (10 to 300) |
 | `topics.cloud`, `topics.cloud_base` | `/utlidar/...` | lidar cloud, its body-frame copy |
 | `topics.body_state`, `topics.phase` | `/sportmodestate`, `/calibration/phase` | body IMU, phase name |
-| `limits.*` | see the table above | `min_matched_points`, `max_mount_error_mm`, `max_floor_tilt_deg`, `max_still_noise`, `max_accel_scale_error`, `max_body_tilt_deg` |
+| `limits.min_matched_points` | 1000 | lidar points paired with their copy |
+| `limits.max_mount_error_mm` | 1.0 | `lidar_to_body` fit error rms |
+| `limits.max_floor_gravity_tilt_deg` | 1.0 | floor against gravity |
+| `limits.max_still_noise` | 0.02 | stillness: largest std of the body gyroscope, rad/s |
+| `limits.max_accel_scale_error` | 0.1 | how far `accel_scale` may be from 1 |
 
 ## Output
 
+The report, real, from `2026-10-19_calibration_03`:
+
+```
+lidar_to_body: 100 scans, 155623 matched points, error rms 0.000 mm, max 0.002 mm
+floor: stance tilt 0.78 deg, against gravity 0.63 deg, lidar 0.320 m above it
+range_offset: 0.113 m (every lidar range reads this much too long), fit residual 25.6 mm over 340772 floor points
+body_imu gyro_bias: 8920 samples, mean [-0.009673, 0.010801, -0.004089] rad/s, noise std [0.010414, 0.008681, 0.006510] rad/s
+body_imu accel: mean [-0.146, -0.133, 9.444] m/s^2, |a| 9.447, accel_scale 1.0385
+checks:
+  PASS stillness (body gyroscope std), rad/s: 0.0104144 (at most 0.02)
+  PASS body accel_scale error: 0.0384726 (at most 0.1)
+  PASS matched lidar points: 155623 (at least 1000)
+  PASS lidar_to_body error rms, mm: 0.000165 (at most 1)
+  PASS floor against gravity, deg: 0.63231 (at most 1)
+```
+
+The file holds the same lines as comments, then:
+
 ```yaml
-# Go2 calibration for go2_preprocessor, written by calibration on <date>
-# from <bag or "a live run">.
-# ... the report and the checks, as comments ...
 go2_preprocessor:
   ros__parameters:
     lidar_to_body:
@@ -116,8 +177,8 @@ go2_preprocessor:
 Convention: `p_body = R * p_sensor + t`, body frame x forward, y left, z up. `body_imu` needs no
 rotation: the `/sportmodestate` IMU already uses the body axes. `accel_scale` is a scale and not a
 bias because standing still shows only the reading along gravity, where the two look the same.
-`go2_preprocessor` moves every lidar point that far back towards the lidar, before `lidar_to_body`;
-a point closer than the offset is dropped.
+`go2_preprocessor` moves every lidar point `range_offset` back towards the lidar, before
+`lidar_to_body`; a point closer than the offset is dropped.
 
 ## Build
 
@@ -133,7 +194,7 @@ Laptop (foxy container), once: `sudo apt install ros-foxy-rosidl-generator-dds-i
 `https://github.com/unitreerobotics/unitree_ros2` and build only the messages
 (`cd unitree_ros2/cyclonedds_ws && colcon build --packages-select unitree_api unitree_go`), then
 source `cyclonedds_ws/install/local_setup.bash` after `/opt/ros/foxy/setup.bash`. The public
-`SportModeState` lacks the `PathPoint[10]` tail of the robot's, which does not matter: the gyroscope
+`SportModeState` lacks the `PathPoint[10]` tail of the robot's, which does not matter: the IMU
 comes before it.
 
 ## Tests
@@ -149,37 +210,40 @@ test.
 
 ## Results on our Go2
 
-2026-10-13, the `calib` and `standstill` bags merged into one bag with phase messages, in bag mode
-(all checks PASS):
+2026-10-13, the `calib` and `standstill` bags merged into one bag with phase messages:
+`lidar_to_body` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm;
+`range_offset` 0.110 m with the lidar 0.330 m above the floor.
 
-- `lidar_to_body` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm;
-  floor tilt 0.82 deg.
-- `range_offset` 0.110 m with the lidar 0.330 m above the floor.
+The three 2026-10-19 calibration bags, run again on 2026-11-30 with the floor-against-gravity check:
 
-The body IMU, measured on the three 2026-10-19 calibration bags: `accel_scale` 1.0385 to 1.0420
-(the still accelerometer reads 9.41 to 9.45 m/s^2), gravity 1.2 to 2.2 deg from +z, gyro bias about
-(-0.010, 0.011, -0.004) rad/s. Only `calibration_03` passes every check; the other two fail the
-floor tilt (2.05 and 2.83 deg), and `calibration_02` also the stillness.
+| Bag | Stance tilt | Floor against gravity | Stillness, rad/s | `accel_scale` | Result |
+|---|---|---|---|---|---|
+| `calibration_01` | 2.05 deg | 1.05 deg | 0.008 | 1.0420 | FAIL: floor against gravity |
+| `calibration_02` | 2.83 deg | 1.03 deg | 0.077 | 1.0394 | FAIL: stillness, floor against gravity |
+| `calibration_03` | 0.78 deg | 0.63 deg | 0.010 | 1.0385 | PASS |
+
+Gyro bias about (-0.010, 0.011, -0.004) rad/s in all three.
 
 ## Limits
 
-- `range_offset` assumes one constant offset for every range. Over all floor points it gives 0.110 m;
-  over the floor within 1.6 m only, an earlier analysis gave 0.128 m, so the offset may change with
-  range. Check it against a wall at several taped distances before relying on it.
-- The bag source needs `/calibration/phase`; bags recorded without it (the old calib and standstill
-  bags) must be merged with phase messages first.
-- The lidar mount comes from the firmware's own `/utlidar/cloud_base`, so it is the firmware's value
-  rather than an independent measurement; the floor tilt is the independent check.
-- The floor tilt is measured against +z of the body, so it changes with how the robot stands (0.26
-  and 1.68 deg on the same robot).
+- **Floor against gravity is not fully steady.** On the bags above it rises with the stance tilt
+  (0.63 to 1.05 deg), and two of three fail the 1 deg limit by under 0.05 deg. Either the robot
+  stood on different spots of a floor that is not quite flat, or the IMU axes are not exactly the
+  body axes. Several calibrations on one spot, sitting the robot down between them, tell which.
+- `range_offset` assumes one constant offset for every range. Over all floor points it gives about
+  0.11 m; over the floor within 1.6 m only, an earlier analysis gave 0.128 m, so the offset may
+  change with range. Check it against a wall at several taped distances before relying on it.
+- The bag source needs `/calibration/phase`. Bags recorded without it (the old calib and standstill
+  bags, the mapping bags) cannot be calibrated as they are; mapping bags also lack
+  `/utlidar/cloud_base`.
 
 ## Code
 
 | File | Does | ROS |
 |---|---|---|
 | `buffer` | `CalibrationBuffer`: samples of the still phase, scans matched with their copy | no |
-| `fitting` | Kabsch rigid fit (points) | no |
-| `floor` | RANSAC floor plane with a least-squares refit, tilt from +z, range offset | no |
+| `fitting` | Kabsch rigid fit (points), angle between two rotations | no |
+| `floor` | RANSAC floor plane with a least-squares refit, range offset, angle between two directions | no |
 | `imu_fit` | mean and std of 3D samples | no |
 | `calibrate` | the whole calibration and its checks | no |
 | `report` | the report lines and the parameter file | no |
