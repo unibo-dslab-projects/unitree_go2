@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include <random>
 #include <stdexcept>
 #include <vector>
 
@@ -52,6 +53,31 @@ TEST(FindFloor, FindsTheFloorUnderTheTiltedLidar)
     // "Up" found in the lidar frame must be +z once turned into the body frame.
     EXPECT_LT(angle_between_directions_deg(go2_lidar_to_body() * floor->normal, Eigen::Vector3d::UnitZ()),
               kAngleToleranceDeg);
+}
+
+// The floor the L1 sees ahead, 0.5 to 4 m out, with the 26 mm noise of the real one. A different
+// seed makes RANSAC start from a different plane; the floor found must not depend on it.
+TEST(FindFloor, FindsTheSameFloorWhateverTheSeed)
+{
+    const Eigen::Matrix3d body_to_lidar = go2_lidar_to_body().transpose();
+    std::mt19937 random(7);
+    std::normal_distribution<double> noise_metres(0.0, 0.026);
+    std::vector<Eigen::Vector3d> points;
+    for (int i = 10; i <= 80; ++i) {
+        for (int j = -30; j <= 30; ++j) {
+            points.push_back(body_to_lidar * Eigen::Vector3d(0.05 * i, 0.05 * j, -0.39 + noise_metres(random)));
+        }
+    }
+
+    for (unsigned int seed = 1; seed <= 5; ++seed) {
+        FloorSearch search;
+        search.seed = seed;
+        const auto floor = find_floor(points, search);
+
+        ASSERT_TRUE(floor.has_value());
+        EXPECT_LT(angle_between_directions_deg(go2_lidar_to_body() * floor->normal, Eigen::Vector3d::UnitZ()), 0.1)
+            << "seed " << seed;
+    }
 }
 
 // The wall is the only plane, but 1.5 m away: too far to be the floor under the robot.

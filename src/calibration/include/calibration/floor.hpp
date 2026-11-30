@@ -20,13 +20,17 @@ namespace calibration {
         double max_distance = 0.7;
         double tolerance = 0.03;  // metres from the plane that still count as on it
         int iterations = 600;
+        double refit_band = 0.08;  // metres
+        int refit_rounds = 10;
         std::size_t max_points = 40000;
         unsigned int seed = 1;  // fixed, so every run gives the same answer
     };
 
     // RANSAC: among the planes between min_distance and max_distance from the origin, the one with
-    // the most points, then refitted by least squares through those points. In the raw cloud of a
-    // standing robot that is the floor. Empty if none is found.
+    // the most points within tolerance. Then refit_rounds times: the least-squares plane through
+    // the points within refit_band of the current plane, so the result does not depend on the seed.
+    // In the raw cloud of a standing robot that is the floor; inliers counts the points of the last
+    // refit. Empty if none is found.
     std::optional<Plane>
     find_floor(const std::vector<Eigen::Vector3d> &points, const FloorSearch &search = FloorSearch{});
 
