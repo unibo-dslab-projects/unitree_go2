@@ -80,19 +80,22 @@ ROS ignore them without an error.
 
 ### The code in one picture
 
-Everything is one executable. The files in the box are plain C++ with Eigen (a matrix library),
-except the node, which needs ROS. An arrow means "uses".
+Two libraries and a small executable. The core is plain C++ with Eigen (a matrix library) and has
+no ROS at all, so it can be tested without ROS. The ROS shell turns messages and parameters into
+core types and back. An arrow means "uses".
 
 .mermaid
     flowchart TB
-      subgraph EXE["one executable: preprocessor"]
-        main["main: starts the node"]
-        node["preprocessor_node: PreprocessorNode"]
-        conv["convertor: from_message, to_message"]
-        rob["robot_utils: shorten_ranges, lidar_to_body, remove_robot_points, preprocess_cloud"]
-        imu["imu_transform: calibrate_gyro, calibrate_accel"]
-        cal["calibration: rotation_from_parameter, vector_from_parameter"]
-        sch["schemas: Point, PointCloud, Box"]
+      main["executable preprocessor, main: starts the node"]
+      subgraph ROS["preprocessor_ros: the ROS shell"]
+        node["shell/ros/node: PreprocessorNode"]
+        conv["shell/ros/messages: from_message, to_message"]
+      end
+      subgraph CORE["preprocessor_core: no ROS"]
+        rob["core/preprocess: shorten_ranges, lidar_to_body, remove_robot_points, preprocess_cloud"]
+        imu["core/imu: calibrate_gyro, calibrate_accel"]
+        cal["core/calibration: rotation_from_parameter, vector_from_parameter"]
+        sch["core/cloud: Point, PointCloud, Box"]
       end
       main --> node
       node --> conv
@@ -112,7 +115,7 @@ The node reads every setting once, when it starts. All of them are read-only par
       participant L as launch file
       participant R as ROS parameters
       participant N as PreprocessorNode
-      participant C as calibration.cpp
+      participant C as core/calibration
       L->>R: preprocessor.yaml, then calibration_file
       N->>R: declare robot_box.* (6 values)
       N->>R: declare lidar_to_body.rotation (9) and translation (3)
@@ -132,8 +135,8 @@ file was applied: look for your numbers there.
     sequenceDiagram
       participant G as Go2
       participant N as on_cloud
-      participant V as convertor
-      participant U as robot_utils
+      participant V as messages
+      participant U as preprocess
       participant P as Point-LIO
       G->>N: /utlidar/cloud
       N->>V: from_message(message)
@@ -203,12 +206,12 @@ parts grow by the same factor, because it is a scale and not a bias.
 | File | Does |
 |---|---|
 | `main` | Starts the node and spins |
-| `preprocessor_node` | The two callbacks, the parameters and the topics |
-| `convertor` | `PointCloud2` message to `PointCloud` and back |
-| `robot_utils` | `shorten_ranges`, `lidar_to_body`, `remove_robot_points`, `preprocess_cloud` |
-| `imu_transform` | `calibrate_gyro` and `calibrate_accel` |
-| `calibration` | Turns the parameter numbers into a rotation and a vector, and checks them |
-| `schemas` | `Point`, `PointCloud` and `Box` (`contains` uses strict limits) |
+| `shell/ros/node` | The two callbacks, the parameters and the topics |
+| `shell/ros/messages` | `PointCloud2` message to `PointCloud` and back |
+| `core/preprocess` | `shorten_ranges`, `lidar_to_body`, `remove_robot_points`, `preprocess_cloud` |
+| `core/imu` | `calibrate_gyro` and `calibrate_accel` |
+| `core/calibration` | Turns the parameter numbers into a rotation and a vector, and checks them |
+| `core/cloud` | `Point`, `PointCloud` and `Box` (`contains` uses strict limits) |
 
 ## Parameters
 
@@ -251,9 +254,9 @@ colcon build --packages-select preprocessor
 colcon test --packages-select preprocessor && colcon test-result --verbose
 ```
 
-Four test programs, one per file: `test_convertor` (round trip and layout), `test_schemas` (the box
-limits), `test_robot_utils` (turn, filter, and both in order), `test_imu_transform`. Each one
-compiles the file it tests again, because the code lives in the executable and not in a library.
+One test program, `test_preprocessor`, linked to the two libraries. One test file per source file:
+`messages` (round trip and layout), `cloud` (the box limits), `preprocess` (turn, filter, and both
+in order), `imu`.
 
 ## Known gaps
 
@@ -263,8 +266,8 @@ compiles the file it tests again, because the code lives in the executable and n
 - **No calibration file means CMU's mount.** Started alone without a calibration file, the node uses
   CMU's rotation and no IMU correction, and the map comes out tilted. `mapping.launch.py` requires
   `calibration_file`, but `ros2 run` does not. Only the start-up log shows it.
-- **`calibration.cpp` has no unit test.** It is what stops a stretched or mirrored rotation, and
-  the wrong number of values. The four test programs do not include it. `shorten_ranges` has none
+- **`core/calibration` has no unit test.** It is what stops a stretched or mirrored rotation, and
+  the wrong number of values. No test file covers it. `shorten_ranges` has none
   yet either.
 - **The log line counts range drops as robot points.** `robot points removed` is points in minus
   points out, so it also counts the points dropped for being closer than `range_offset`.

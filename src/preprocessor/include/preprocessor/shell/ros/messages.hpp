@@ -1,6 +1,6 @@
 #pragma once
 
-#include "schemas.hpp"
+#include "preprocessor/core/cloud.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
 
 namespace preprocessor {

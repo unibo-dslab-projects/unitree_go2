@@ -1,5 +1,5 @@
 // Unit tests for lidar_to_body(), remove_robot_points() and preprocess_cloud().
-#include "preprocessor/robot_utils.hpp"
+#include "preprocessor/core/preprocess.hpp"
 
 #include <gtest/gtest.h>
 

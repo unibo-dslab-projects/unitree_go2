@@ -1,5 +1,5 @@
 // Unit tests for calibrate_gyro() and calibrate_accel().
-#include "preprocessor/imu_transform.hpp"
+#include "preprocessor/core/imu.hpp"
 
 #include <gtest/gtest.h>
 
