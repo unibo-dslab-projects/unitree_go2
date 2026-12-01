@@ -29,7 +29,6 @@ namespace preprocessor {
         constexpr int kImuQueueSize = 50;  // the IMU publishes much faster than the lidar
         constexpr int kLogPeriodMs = 2000;
 
-        // calibration defaults
         const std::vector<double> kLidarRotation = {-0.965512905, 0.0,          0.260355201, 0.0,         1.0,
                                                     0.0,          -0.260355201, 0.0,         -0.965512905};
         const std::vector<double> kLidarTranslation = {0.0, 0.0, -0.046825};  // m

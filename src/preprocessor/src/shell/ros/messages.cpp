@@ -27,7 +27,6 @@ namespace preprocessor {
             throw std::runtime_error("cloud data is shorter than width x height x point_step");
         }
 
-        // init ROS iterators to safely read individual point fields from raw binary data
         sensor_msgs::PointCloud2ConstIterator<float> x(message, "x");
         sensor_msgs::PointCloud2ConstIterator<float> y(message, "y");
         sensor_msgs::PointCloud2ConstIterator<float> z(message, "z");
@@ -35,10 +34,8 @@ namespace preprocessor {
         sensor_msgs::PointCloud2ConstIterator<std::uint16_t> ring(message, "ring");
         sensor_msgs::PointCloud2ConstIterator<float> time(message, "time");
 
-        // reserve memory to avoid repeated allocations
         points.reserve(point_count);
 
-        // iterate through all points, extract field values, and advance iterators
         for (std::size_t i = 0; i < point_count; ++i) {
             points.push_back(Point{*x, *y, *z, *intensity, *ring, *time});
 
@@ -65,13 +62,12 @@ namespace preprocessor {
             6, "x", 1, PointField::FLOAT32, "y", 1, PointField::FLOAT32, "z", 1, PointField::FLOAT32, "intensity", 1,
             PointField::FLOAT32, "ring", 1, PointField::UINT16, "time", 1, PointField::FLOAT32);
         modifier.resize(points.size());
-        message.is_dense = true;  // Assumed dense initially; set to false if NaN/Inf found
+        message.is_dense = true;
 
         if (points.empty()) {
             return message;
         }
 
-        // initialize ROS iterators to write points into the raw binary data buffer
         sensor_msgs::PointCloud2Iterator<float> x(message, "x");
         sensor_msgs::PointCloud2Iterator<float> y(message, "y");
         sensor_msgs::PointCloud2Iterator<float> z(message, "z");
@@ -87,7 +83,6 @@ namespace preprocessor {
             *ring = point.ring;
             *time = point.time;
 
-            // mark cloud as non-dense if any coordinate contains NaN or Inf
             if (!is_finite(point)) {
                 message.is_dense = false;
             }
