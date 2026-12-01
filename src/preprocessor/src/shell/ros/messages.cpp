@@ -2,9 +2,8 @@
 #include "preprocessor/core/cloud.hpp"
 
 #include <cmath>
-#include <sensor_msgs/msg/detail/point_cloud2__struct.hpp>
-#include <sensor_msgs/msg/detail/point_field__struct.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
+#include <stdexcept>
 
 namespace preprocessor {
     namespace {
