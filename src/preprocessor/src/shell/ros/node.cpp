@@ -23,7 +23,7 @@ namespace preprocessor {
         constexpr char kCloudOutputTopic[] = "/utlidar/transformed_cloud";
         constexpr char kBodyStateInputTopic[] = "/sportmodestate";
         constexpr char kImuOutputTopic[] = "/utlidar/transformed_imu";
-        constexpr char kBodyFrame[] = "body";
+        constexpr char kBaseFrame[] = "base_link";
         constexpr int kCloudQueueSize = 10;
         constexpr int kImuQueueSize = 50;  // the IMU publishes much faster than the lidar
         constexpr int kLogPeriodMs = 2000;
@@ -167,7 +167,7 @@ namespace preprocessor {
         preprocess_cloud(points, calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
 
         std_msgs::msg::Header header = message->header;
-        header.frame_id = kBodyFrame;
+        header.frame_id = kBaseFrame;
         cloud_publisher_->publish(to_message(points, header));
 
         RCLCPP_INFO_THROTTLE(
@@ -191,7 +191,7 @@ namespace preprocessor {
         sensor_msgs::msg::Imu body_imu;
         body_imu.header.stamp.sec = message->stamp.sec;
         body_imu.header.stamp.nanosec = message->stamp.nanosec;
-        body_imu.header.frame_id = kBodyFrame;
+        body_imu.header.frame_id = kBaseFrame;
         body_imu.angular_velocity =
             to_vector_message(calibrate_gyro(to_eigen(message->imu_state.gyroscope), calibration_.body_imu.gyro_bias));
         body_imu.linear_acceleration = to_vector_message(
