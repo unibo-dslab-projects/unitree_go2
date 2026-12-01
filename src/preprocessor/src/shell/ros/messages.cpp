@@ -8,20 +8,6 @@
 
 namespace preprocessor {
     namespace {
-        constexpr std::uint32_t kPointStep = 32;
-
-        sensor_msgs::msg::PointField make_field(const std::string &name, std::uint32_t offset, std::uint8_t datatype)
-        {
-            sensor_msgs::msg::PointField field;
-
-            field.name = name;
-            field.offset = offset;
-            field.datatype = datatype;
-            field.count = 1;
-
-            return field;
-        }
-
         bool is_finite(const Point &point)
         {
             return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
@@ -75,19 +61,12 @@ namespace preprocessor {
         sensor_msgs::msg::PointCloud2 message;
         message.header = header;
 
-        // configure PointCloud2 layout dimensions and field layout with exact byte offsets
-        message.height = 1;
-        message.width = static_cast<std::uint32_t>(points.size());
-        message.fields = {
-            make_field("x", 0, PointField::FLOAT32),    make_field("y", 4, PointField::FLOAT32),
-            make_field("z", 8, PointField::FLOAT32),    make_field("intensity", 16, PointField::FLOAT32),
-            make_field("ring", 20, PointField::UINT16), make_field("time", 24, PointField::FLOAT32),
-        };
-        message.is_bigendian = false;
-        message.point_step = kPointStep;
-        message.row_step = message.point_step * message.width;
+        sensor_msgs::PointCloud2Modifier modifier(message);
+        modifier.setPointCloud2Fields(
+            6, "x", 1, PointField::FLOAT32, "y", 1, PointField::FLOAT32, "z", 1, PointField::FLOAT32, "intensity", 1,
+            PointField::FLOAT32, "ring", 1, PointField::UINT16, "time", 1, PointField::FLOAT32);
+        modifier.resize(points.size());
         message.is_dense = true;  // Assumed dense initially; set to false if NaN/Inf found
-        message.data.resize(message.row_step);
 
         if (points.empty()) {
             return message;

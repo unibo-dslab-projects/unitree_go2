@@ -52,17 +52,17 @@ TEST_F(ConvertorTest, RoundTripKeepsEveryPointAndField)
     }
 }
 
-// The layout measured on the real Go2 /utlidar/cloud: Point-LIO and RViz read
-// fields by name and offset, so the message must match it exactly.
-TEST_F(ConvertorTest, MessageHasTheGo2Layout)
+// Packed layout, no padding: Point-LIO and RViz find the fields by name, so the
+// Go2 input's gaps at bytes 12 and 22 are not needed.
+TEST_F(ConvertorTest, MessageHasPackedLayout)
 {
     const sensor_msgs::msg::PointCloud2 message = to_message(points_, header_);
 
     EXPECT_EQ(message.height, 1U);
     EXPECT_EQ(message.width, 2U);
-    EXPECT_EQ(message.point_step, 32U);
-    EXPECT_EQ(message.row_step, 64U);
-    EXPECT_EQ(message.data.size(), 64U);
+    EXPECT_EQ(message.point_step, 22U);
+    EXPECT_EQ(message.row_step, 44U);
+    EXPECT_EQ(message.data.size(), 44U);
     EXPECT_FALSE(message.is_bigendian);
     EXPECT_TRUE(message.is_dense);
 
@@ -74,7 +74,7 @@ TEST_F(ConvertorTest, MessageHasTheGo2Layout)
     };
     const ExpectedField expected[] = {
         {"x", 0, PointField::FLOAT32},          {"y", 4, PointField::FLOAT32},    {"z", 8, PointField::FLOAT32},
-        {"intensity", 16, PointField::FLOAT32}, {"ring", 20, PointField::UINT16}, {"time", 24, PointField::FLOAT32},
+        {"intensity", 12, PointField::FLOAT32}, {"ring", 16, PointField::UINT16}, {"time", 18, PointField::FLOAT32},
     };
 
     ASSERT_EQ(message.fields.size(), std::size(expected));
