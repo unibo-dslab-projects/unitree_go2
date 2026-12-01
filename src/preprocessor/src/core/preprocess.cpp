@@ -7,29 +7,27 @@
 #include <Eigen/Geometry>
 
 namespace preprocessor {
-    void lidar_to_body(PointCloud &cloud, const Eigen::Isometry3f &transform)
+    void lidar_to_body(std::vector<Point> &points, const Eigen::Isometry3f &transform)
     {
-        for (auto &point : cloud.points) {
+        for (auto &point : points) {
             const Eigen::Vector3f body = transform * Eigen::Vector3f(point.x, point.y, point.z);
 
             point.x = body.x();
             point.y = body.y();
             point.z = body.z();
         }
-
-        cloud.frame_id = "body";
     }
 
-    void shorten_ranges(PointCloud &cloud, float offset)
+    void shorten_ranges(std::vector<Point> &points, float offset)
     {
         if (offset == 0.0F) {
             return;
         }
 
         std::vector<Point> kept;
-        kept.reserve(cloud.points.size());
+        kept.reserve(points.size());
 
-        for (auto point : cloud.points) {
+        for (auto point : points) {
             const float range = Eigen::Vector3f(point.x, point.y, point.z).norm();
             if (range <= offset) {
                 continue;
@@ -42,7 +40,7 @@ namespace preprocessor {
             kept.push_back(point);
         }
 
-        cloud.points = std::move(kept);
+        points = std::move(kept);
     }
 
     std::vector<Point> remove_robot_points(const std::vector<Point> &points, const Box &box)
@@ -60,10 +58,11 @@ namespace preprocessor {
     }
 
     void preprocess_cloud(
-        PointCloud &cloud, const Eigen::Isometry3f &lidar_to_body_transform, const Box &robot_body, float range_offset)
+        std::vector<Point> &points, const Eigen::Isometry3f &lidar_to_body_transform, const Box &robot_body,
+        float range_offset)
     {
-        shorten_ranges(cloud, range_offset);
-        lidar_to_body(cloud, lidar_to_body_transform);
-        cloud.points = remove_robot_points(cloud.points, robot_body);
+        shorten_ranges(points, range_offset);
+        lidar_to_body(points, lidar_to_body_transform);
+        points = remove_robot_points(points, robot_body);
     }
 }

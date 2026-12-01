@@ -13,9 +13,10 @@ find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(unitree_go REQUIRED)
 
-set(ros_dependencies geometry_msgs rcl_interfaces rclcpp sensor_msgs unitree_go)
+set(ros_dependencies geometry_msgs rcl_interfaces rclcpp sensor_msgs std_msgs unitree_go)
 
 # The processing itself, without ROS: range offset, lidar to body, robot box, IMU correction.
 add_library(preprocessor_core STATIC

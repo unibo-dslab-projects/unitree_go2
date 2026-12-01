@@ -8,8 +8,6 @@
 
 namespace preprocessor {
     namespace {
-
-        constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
         constexpr std::uint32_t kPointStep = 32;
 
         sensor_msgs::msg::PointField make_field(const std::string &name, std::uint32_t offset, std::uint8_t datatype)
@@ -31,21 +29,15 @@ namespace preprocessor {
 
     }  // namespace
 
-    PointCloud from_message(const sensor_msgs::msg::PointCloud2 &message)
+    std::vector<Point> from_message(const sensor_msgs::msg::PointCloud2 &message)
     {
-        PointCloud cloud;
-
-        // copy ROS header metadata (frame ID and timestamp converted to nanoseconds)
-        cloud.frame_id = message.header.frame_id;
-        cloud.stamp_ns = message.header.stamp.sec * kNanosecondsPerSecond + message.header.stamp.nanosec;
-
+        std::vector<Point> points;
         const std::size_t point_count = static_cast<std::size_t>(message.width) * message.height;
 
         if (point_count == 0) {
-            return cloud;
+            return points;
         }
 
-        // validate buffer size to prevent out-of-bounds reads
         if (message.data.size() < point_count * message.point_step) {
             throw std::runtime_error("cloud data is shorter than width x height x point_step");
         }
@@ -59,11 +51,11 @@ namespace preprocessor {
         sensor_msgs::PointCloud2ConstIterator<float> time(message, "time");
 
         // reserve memory to avoid repeated allocations
-        cloud.points.reserve(point_count);
+        points.reserve(point_count);
 
         // iterate through all points, extract field values, and advance iterators
         for (std::size_t i = 0; i < point_count; ++i) {
-            cloud.points.push_back(Point{*x, *y, *z, *intensity, *ring, *time});
+            points.push_back(Point{*x, *y, *z, *intensity, *ring, *time});
 
             ++x;
             ++y;
@@ -73,23 +65,19 @@ namespace preprocessor {
             ++time;
         }
 
-        return cloud;
+        return points;
     }
 
-    sensor_msgs::msg::PointCloud2 to_message(const PointCloud &cloud)
+    sensor_msgs::msg::PointCloud2 to_message(const std::vector<Point> &points, const std_msgs::msg::Header &header)
     {
         using sensor_msgs::msg::PointField;
 
         sensor_msgs::msg::PointCloud2 message;
-
-        // populate ROS header metadata from custom cloud structure
-        message.header.frame_id = cloud.frame_id;
-        message.header.stamp.sec = static_cast<std::int32_t>(cloud.stamp_ns / kNanosecondsPerSecond);
-        message.header.stamp.nanosec = static_cast<std::uint32_t>(cloud.stamp_ns % kNanosecondsPerSecond);
+        message.header = header;
 
         // configure PointCloud2 layout dimensions and field layout with exact byte offsets
         message.height = 1;
-        message.width = static_cast<std::uint32_t>(cloud.points.size());
+        message.width = static_cast<std::uint32_t>(points.size());
         message.fields = {
             make_field("x", 0, PointField::FLOAT32),    make_field("y", 4, PointField::FLOAT32),
             make_field("z", 8, PointField::FLOAT32),    make_field("intensity", 16, PointField::FLOAT32),
@@ -101,7 +89,7 @@ namespace preprocessor {
         message.is_dense = true;  // Assumed dense initially; set to false if NaN/Inf found
         message.data.resize(message.row_step);
 
-        if (cloud.points.empty()) {
+        if (points.empty()) {
             return message;
         }
 
@@ -113,7 +101,7 @@ namespace preprocessor {
         sensor_msgs::PointCloud2Iterator<std::uint16_t> ring(message, "ring");
         sensor_msgs::PointCloud2Iterator<float> time(message, "time");
 
-        for (const auto &point : cloud.points) {
+        for (const auto &point : points) {
             *x = point.x;
             *y = point.y;
             *z = point.z;

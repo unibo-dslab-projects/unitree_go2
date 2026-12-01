@@ -27,7 +27,6 @@ namespace preprocessor {
         constexpr int kCloudQueueSize = 10;
         constexpr int kImuQueueSize = 50;  // the IMU publishes much faster than the lidar
         constexpr int kLogPeriodMs = 2000;
-        constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
 
         // calibration defaults
         const std::vector<double> kLidarRotation = {-0.965512905, 0.0,          0.260355201, 0.0,         1.0,
@@ -154,31 +153,32 @@ namespace preprocessor {
 
     void PreprocessorNode::on_cloud(sensor_msgs::msg::PointCloud2::ConstSharedPtr message)
     {
-        PointCloud cloud;
+        std::vector<Point> points;
 
         try {
-            cloud = from_message(*message);
+            points = from_message(*message);
         } catch (const std::runtime_error &error) {
             RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), kLogPeriodMs, "cloud skipped: %s", error.what());
             return;
         }
 
-        const std::size_t points_in = cloud.points.size();
+        const std::size_t points_in = points.size();
 
-        preprocess_cloud(cloud, calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
+        preprocess_cloud(points, calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
 
-        cloud_publisher_->publish(to_message(cloud));
+        std_msgs::msg::Header header = message->header;
+        header.frame_id = kBodyFrame;
+        cloud_publisher_->publish(to_message(points, header));
 
         RCLCPP_INFO_THROTTLE(
             get_logger(), *get_clock(), kLogPeriodMs, "points in %zu, out %zu, robot points removed %zu", points_in,
-            cloud.points.size(), points_in - cloud.points.size());
+            points.size(), points_in - points.size());
     }
 
     void PreprocessorNode::on_body_state(unitree_go::msg::SportModeState::ConstSharedPtr message)
     {
         // the stamp inside the message uses the lidar's clock; the receive time does not.
-        const std::int64_t stamp_ns =
-            static_cast<std::int64_t>(message->stamp.sec) * kNanosecondsPerSecond + message->stamp.nanosec;
+        const std::int64_t stamp_ns = rclcpp::Time(message->stamp.sec, message->stamp.nanosec).nanoseconds();
         // 1 to 1.5 % of the messages repeat the previous sample, same stamp and same values
         // (2026-10-19 bags). Point-LIO would take the copy as one more measurement at the same instant.
         if (stamp_ns <= last_imu_stamp_ns_) {
