@@ -23,6 +23,5 @@ namespace preprocessor {
     // where the lidar sees the robot's own back. the box is defined in the body
     // frame, so the order matters. range_offset 0 leaves the ranges as they are.
     void preprocess_cloud(
-        std::vector<Point> &points, const Eigen::Isometry3f &lidar_to_body, const Box &robot_body,
-        float range_offset = 0.0F);
+        std::vector<Point> &points, const Eigen::Isometry3f &lidar_to_body, const Box &robot_body, float range_offset);
 }

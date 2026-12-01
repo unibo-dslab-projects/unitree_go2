@@ -98,6 +98,8 @@ TEST(RemoveRobotPoints, EmptyInputGivesEmptyOutput)
 
 // CMU's robot box, the node's default. The raw points above were chosen for it.
 constexpr Box kGo2RobotBody{-0.7F, -0.1F, -0.3F, 0.3F, -0.646825F, -0.046825F};
+// the raw points above were chosen with exact ranges
+constexpr float kNoRangeOffset = 0.0F;
 
 // The robot box is defined in the body frame, so the filter must run after the
 // turn. Swapping the order would keep the robot's back and drop the decoy.
@@ -105,7 +107,7 @@ TEST(PreprocessCloud, RemovesTheRobotsBackOnlyAfterTheTurn)
 {
     std::vector<Point> points{kRawWallAhead, kRawRobotBack, kRawBoxDecoy};
 
-    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody);
+    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset);
 
     ASSERT_EQ(points.size(), 2U);
     EXPECT_FLOAT_EQ(points[0].intensity, 1.0F);  // wall
@@ -116,7 +118,7 @@ TEST(PreprocessCloud, EmptyCloudStaysEmpty)
 {
     std::vector<Point> points;
 
-    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody);
+    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset);
 
     EXPECT_TRUE(points.empty());
 }
