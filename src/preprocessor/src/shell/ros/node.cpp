@@ -192,10 +192,11 @@ namespace preprocessor {
         body_imu.header.stamp.sec = message->stamp.sec;
         body_imu.header.stamp.nanosec = message->stamp.nanosec;
         body_imu.header.frame_id = kBaseFrame;
-        body_imu.angular_velocity =
-            to_vector_message(calibrate_gyro(to_eigen(message->imu_state.gyroscope), calibration_.body_imu.gyro_bias));
-        body_imu.linear_acceleration = to_vector_message(
-            calibrate_accel(to_eigen(message->imu_state.accelerometer), calibration_.body_imu.accel_scale));
+        const ImuSample corrected = correct(
+            ImuSample{to_eigen(message->imu_state.gyroscope), to_eigen(message->imu_state.accelerometer)},
+            calibration_.body_imu);
+        body_imu.angular_velocity = to_vector_message(corrected.gyro);
+        body_imu.linear_acceleration = to_vector_message(corrected.accel);
 
         imu_publisher_->publish(body_imu);
     }
