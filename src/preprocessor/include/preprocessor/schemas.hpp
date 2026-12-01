@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace go2_preprocessor {
+namespace preprocessor {
 
     struct Point {
         float x = 0.0F;

@@ -23,7 +23,7 @@ namespace {
     struct Settings {
         std::string bag;  // empty: live run
         std::string output = "calibration.yaml";
-        std::string node_name = "go2_preprocessor";  // the node the parameter file is for
+        std::string node_name = "preprocessor";  // the node the parameter file is for
         std::size_t max_scans = 100;
         double still_s = 30.0;  // live only: gyroscope bias, lidar mount, floor
         calibration::Topics topics;

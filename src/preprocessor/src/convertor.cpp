@@ -1,12 +1,12 @@
-#include "go2_preprocessor/convertor.hpp"
-#include "go2_preprocessor/schemas.hpp"
+#include "preprocessor/convertor.hpp"
+#include "preprocessor/schemas.hpp"
 
 #include <cmath>
 #include <sensor_msgs/msg/detail/point_cloud2__struct.hpp>
 #include <sensor_msgs/msg/detail/point_field__struct.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     namespace {
 
         constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;

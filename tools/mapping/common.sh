@@ -53,7 +53,7 @@ load_ros() {
 # the calibration steers the robot while it runs.
 check_nothing_running() {
     local running
-    running="$(pgrep -af '(^|/)(calibration|go2_preprocessor|pointlio_mapping|map_builder)( |$)')"
+    running="$(pgrep -af '(^|/)(calibration|preprocessor|pointlio_mapping|map_builder)( |$)')"
     [ -z "$running" ] || die "already running, stop it first (tmux ls shows the old session):"$'\n'"$running"
 }
 

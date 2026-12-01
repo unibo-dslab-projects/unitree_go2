@@ -1,4 +1,4 @@
-"""Start the mapping chain: go2_preprocessor, Point-LIO on its output, then
+"""Start the mapping chain: preprocessor, Point-LIO on its output, then
 map_builder on Point-LIO's output.
 
 ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=/abs/path/calibration.yaml
@@ -45,12 +45,12 @@ def generate_launch_description():
             'RMW_IMPLEMENTATION',
             EnvironmentVariable('RMW_IMPLEMENTATION', default_value='rmw_cyclonedds_cpp')),
 
-        # The node name must stay go2_preprocessor: both yaml files are keyed
+        # The node name must stay preprocessor: both yaml files are keyed
         # by it, and a different name makes ROS ignore them without an error.
         Node(
-            package='go2_preprocessor',
-            executable='go2_preprocessor',
-            name='go2_preprocessor',
+            package='preprocessor',
+            executable='preprocessor',
+            name='preprocessor',
             output='screen',
             parameters=[
                 os.path.join(config, 'preprocessor.yaml'),

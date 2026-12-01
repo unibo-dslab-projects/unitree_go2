@@ -1,4 +1,4 @@
-#include "go2_preprocessor/robot_utils.hpp"
+#include "preprocessor/robot_utils.hpp"
 
 #include <utility>
 #include <vector>
@@ -6,7 +6,7 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     void lidar_to_body(PointCloud &cloud, const Eigen::Isometry3f &transform)
     {
         for (auto &point : cloud.points) {

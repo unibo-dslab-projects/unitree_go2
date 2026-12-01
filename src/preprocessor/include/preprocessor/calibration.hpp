@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     // the IMU of /sportmodestate. Its axes are the body axes, so it needs no rotation.
     struct BodyImuCalibration {
         Eigen::Vector3f gyro_bias = Eigen::Vector3f::Zero();  // rad/s

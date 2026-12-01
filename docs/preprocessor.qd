@@ -1,11 +1,11 @@
 .include {docs}
 
-# go2_preprocessor
+# preprocessor
 
-`go2_preprocessor` turns the raw Go2 lidar cloud and body IMU into what Point-LIO expects: both in
+`preprocessor` turns the raw Go2 lidar cloud and body IMU into what Point-LIO expects: both in
 the body frame, corrected with the numbers from `calibration`.
 
-**What.** One ROS 2 node (`ros2 run go2_preprocessor go2_preprocessor`). It runs while you map. It
+**What.** One ROS 2 node (`ros2 run preprocessor preprocessor`). It runs while you map. It
 listens to the raw lidar cloud and to the robot state, fixes both with the calibration file, and
 publishes two clean topics for Point-LIO:
 
@@ -33,7 +33,7 @@ starts it.
         cloud["/utlidar/cloud"]
         state["/sportmodestate"]
       end
-      robot --> pre[go2_preprocessor]
+      robot --> pre[preprocessor]
       cal[(calibration.yaml)] --> pre
       box[(preprocessor.yaml)] --> pre
       launch["mapping.launch.py"] -.->|starts| pre
@@ -68,12 +68,12 @@ ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=$HOME/calibr
 `tools/mapping/map.sh` starts the same chain with the current calibration. The node alone:
 
 ```bash
-ros2 run go2_preprocessor go2_preprocessor --ros-args \
+ros2 run preprocessor preprocessor --ros-args \
     --params-file src/go2_mapping_bringup/config/preprocessor.yaml \
     --params-file $HOME/calibration/current.yaml
 ```
 
-The node name must stay `go2_preprocessor`: both files are keyed by it, and a different name makes
+The node name must stay `preprocessor`: both files are keyed by it, and a different name makes
 ROS ignore them without an error.
 
 ## How it works
@@ -85,7 +85,7 @@ except the node, which needs ROS. An arrow means "uses".
 
 .mermaid
     flowchart TB
-      subgraph EXE["one executable: go2_preprocessor"]
+      subgraph EXE["one executable: preprocessor"]
         main["main: starts the node"]
         node["preprocessor_node: PreprocessorNode"]
         conv["convertor: from_message, to_message"]
@@ -247,8 +247,8 @@ Needs Unitree's `unitree_go` messages. On the robot they come with `~/unitree_ro
 ```bash
 cd ~/unitree_go2
 source ~/unitree_ros2/setup.sh
-colcon build --packages-select go2_preprocessor
-colcon test --packages-select go2_preprocessor && colcon test-result --verbose
+colcon build --packages-select preprocessor
+colcon test --packages-select preprocessor && colcon test-result --verbose
 ```
 
 Four test programs, one per file: `test_convertor` (round trip and layout), `test_schemas` (the box

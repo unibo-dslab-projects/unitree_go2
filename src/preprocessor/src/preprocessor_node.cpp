@@ -1,8 +1,8 @@
-#include "go2_preprocessor/preprocessor_node.hpp"
-#include "go2_preprocessor/calibration.hpp"
-#include "go2_preprocessor/convertor.hpp"
-#include "go2_preprocessor/imu_transform.hpp"
-#include "go2_preprocessor/robot_utils.hpp"
+#include "preprocessor/preprocessor_node.hpp"
+#include "preprocessor/calibration.hpp"
+#include "preprocessor/convertor.hpp"
+#include "preprocessor/imu_transform.hpp"
+#include "preprocessor/robot_utils.hpp"
 
 #include <array>
 #include <cstddef>
@@ -16,7 +16,7 @@
 #include <geometry_msgs/msg/vector3.hpp>
 #include <rcl_interfaces/msg/parameter_descriptor.hpp>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     namespace {
 
         constexpr char kCloudInputTopic[] = "/utlidar/cloud";
@@ -126,7 +126,7 @@ namespace go2_preprocessor {
 
     }  // namespace
 
-    PreprocessorNode::PreprocessorNode() : Node("go2_preprocessor")
+    PreprocessorNode::PreprocessorNode() : Node("preprocessor")
     {
         // where the lidar sees the robot's own back, body frame, metres.
         robot_body_.min_x = declare_float(*this, "robot_box.min_x", -0.7);

@@ -3,7 +3,7 @@
 A robot with a lidar and an IMU stands still for about 30 s. This package listens to both sensors in
 that time. It measures where the lidar sits on the body, how far off the IMU reads, and how much too
 long the lidar measures every distance. It writes the result as a ROS 2 parameter file for the node
-that prepares the lidar and the IMU for mapping (`go2_preprocessor`). If one result fails its check,
+that prepares the lidar and the IMU for mapping (`preprocessor`). If one result fails its check,
 it writes nothing, so a bad calibration never reaches a map.
 
 It only listens: it never sends a command to the robot.
@@ -85,7 +85,7 @@ ros2 bag record -o ~/bags/$(date +%F)_calibration_01 \
 ros2 run calibration calibration --ros-args -p bag:=<bag folder> -p output:=<file>
 ```
 
-**Use the result:** `--ros-args --params-file calibration.yaml` on `go2_preprocessor`, or
+**Use the result:** `--ros-args --params-file calibration.yaml` on `preprocessor`, or
 `parameters=[...]` in a launch file.
 
 Exit code 0 when the file was written, 1 otherwise (a check failed, data missing, a topic silent).
@@ -98,7 +98,7 @@ All are ROS parameters (`-p name:=value`, or `--params-file`).
 |---|---|---|
 | `bag` | empty | empty: live run; a bag folder: calibrate from it |
 | `output` | `calibration.yaml` | the file written |
-| `node_name` | `go2_preprocessor` | the node the file is for (its top-level key) |
+| `node_name` | `preprocessor` | the node the file is for (its top-level key) |
 | `max_scans` | 100 | matched scans kept |
 | `still_s` | 30 | live only: seconds of the still phase (10 to 300) |
 | `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | lidar cloud, its body-frame copy |
@@ -114,7 +114,7 @@ All are ROS parameters (`-p name:=value`, or `--params-file`).
 A real file, from a 30 s recording. The report sits on top as comments, then the parameters:
 
 ```yaml
-# Calibration for go2_preprocessor, written by calibration on 2026-11-30 17:49:16 CET
+# Calibration for preprocessor, written by calibration on 2026-11-30 17:49:16 CET
 # from bags/2026-10-19_calibration_03.
 # Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.
 # body_imu is the IMU of /sportmodestate, already in body axes.
@@ -130,7 +130,7 @@ A real file, from a 30 s recording. The report sits on top as comments, then the
 #   PASS matched lidar points: 155623 (at least 1000)
 #   PASS lidar_to_body error rms, mm: 0.000165 (at most 1)
 #   PASS floor against gravity, deg: 0.526255 (at most 1.1)
-go2_preprocessor:
+preprocessor:
   ros__parameters:
     lidar_to_body:
       rotation: [0.526113914, -0.810135808, 0.258619648, -0.838668165, -0.544642735, 0.000001580, 0.140854032, -0.216896897, -0.965979233]

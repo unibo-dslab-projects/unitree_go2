@@ -1,6 +1,6 @@
-#include "go2_preprocessor/imu_transform.hpp"
+#include "preprocessor/imu_transform.hpp"
 
-namespace go2_preprocessor {
+namespace preprocessor {
     Eigen::Vector3f calibrate_gyro(const Eigen::Vector3f &angular_velocity, const Eigen::Vector3f &bias)
     {
         return angular_velocity - bias;

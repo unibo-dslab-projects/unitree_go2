@@ -1,4 +1,4 @@
-#include "go2_preprocessor/convertor.hpp"
+#include "preprocessor/convertor.hpp"
 
 #include <gtest/gtest.h>
 
@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace go2_preprocessor {
+namespace preprocessor {
 namespace {
 
 using sensor_msgs::msg::PointField;
@@ -132,4 +132,4 @@ TEST_F(ConvertorTest, MissingFieldThrows)
 }
 
 }  // namespace
-}  // namespace go2_preprocessor
+}  // namespace preprocessor
