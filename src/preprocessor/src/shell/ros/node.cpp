@@ -10,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Eigen/Core>
@@ -164,7 +165,8 @@ namespace preprocessor {
 
         const std::size_t points_in = points.size();
 
-        preprocess_cloud(points, calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
+        points =
+            preprocess_cloud(std::move(points), calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
 
         std_msgs::msg::Header header = message->header;
         header.frame_id = kBaseFrame;

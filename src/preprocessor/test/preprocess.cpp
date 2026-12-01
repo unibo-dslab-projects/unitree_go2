@@ -32,23 +32,22 @@ constexpr Point kRawBoxDecoy{-0.4F, 0.0F, -0.3F, 3.0F, 0, 0.0F};
 
 TEST(LidarToBody, WallStraightAheadEndsUpTwoMetresAhead)
 {
-    std::vector<Point> points{kRawWallAhead};
+    const std::vector<Point> raw{kRawWallAhead};
 
-    lidar_to_body(points, cmu_lidar_to_body());
+    const std::vector<Point> points = lidar_to_body(raw, cmu_lidar_to_body());
 
     ASSERT_EQ(points.size(), 1U);
     EXPECT_NEAR(points[0].x, 2.0F, kTolerance);
     EXPECT_NEAR(points[0].y, 0.0F, kTolerance);
     EXPECT_NEAR(points[0].z, 0.0F, kTolerance);
+    EXPECT_FLOAT_EQ(raw[0].x, kRawWallAhead.x);  // the caller's copy is left alone
 }
 
 // The body origin sits 4.68 cm above the lidar centre (CMU convention), so the
 // lidar centre ends up just below it. A shift with the wrong sign puts it above.
 TEST(LidarToBody, LidarCentreEndsUpBelowTheBodyOrigin)
 {
-    std::vector<Point> points{Point{0.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F}};
-
-    lidar_to_body(points, cmu_lidar_to_body());
+    const std::vector<Point> points = lidar_to_body({Point{0.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F}}, cmu_lidar_to_body());
 
     ASSERT_EQ(points.size(), 1U);
     EXPECT_FLOAT_EQ(points[0].x, 0.0F);
@@ -60,9 +59,8 @@ TEST(LidarToBody, LidarCentreEndsUpBelowTheBodyOrigin)
 // the per-point fields Point-LIO reads.
 TEST(LidarToBody, KeepsEveryPointAndItsOtherFields)
 {
-    std::vector<Point> points{Point{-1.943F, 0.0F, 0.476F, 40.0F, 5, 0.01F}, kRawRobotBack};
-
-    lidar_to_body(points, cmu_lidar_to_body());
+    const std::vector<Point> points =
+        lidar_to_body({Point{-1.943F, 0.0F, 0.476F, 40.0F, 5, 0.01F}, kRawRobotBack}, cmu_lidar_to_body());
 
     ASSERT_EQ(points.size(), 2U);
     EXPECT_FLOAT_EQ(points[0].intensity, 40.0F);
@@ -105,9 +103,8 @@ constexpr float kNoRangeOffset = 0.0F;
 // turn. Swapping the order would keep the robot's back and drop the decoy.
 TEST(PreprocessCloud, RemovesTheRobotsBackOnlyAfterTheTurn)
 {
-    std::vector<Point> points{kRawWallAhead, kRawRobotBack, kRawBoxDecoy};
-
-    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset);
+    const std::vector<Point> points = preprocess_cloud({kRawWallAhead, kRawRobotBack, kRawBoxDecoy},
+                                                       cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset);
 
     ASSERT_EQ(points.size(), 2U);
     EXPECT_FLOAT_EQ(points[0].intensity, 1.0F);  // wall
@@ -116,11 +113,7 @@ TEST(PreprocessCloud, RemovesTheRobotsBackOnlyAfterTheTurn)
 
 TEST(PreprocessCloud, EmptyCloudStaysEmpty)
 {
-    std::vector<Point> points;
-
-    preprocess_cloud(points, cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset);
-
-    EXPECT_TRUE(points.empty());
+    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_body(), kGo2RobotBody, kNoRangeOffset).empty());
 }
 
 }  // namespace
