@@ -33,7 +33,7 @@ after editing it, run `colcon build --packages-select go2_mapping_bringup`.
 ## Testing on a recorded bag
 
 This replays the 2026-10-19 straight walk (`2026-10-19_line_01`, taped 5.40 m) through the whole
-chain: go2_preprocessor, Point-LIO, map_builder. Everything runs on the laptop, in the `foxy`
+chain: preprocessor, Point-LIO, map_builder. Everything runs on the laptop, in the `foxy`
 container. It takes about 5 minutes.
 
 ### 1. Build
@@ -63,7 +63,7 @@ Before starting, check that nothing from an earlier run is still alive (a closed
 nodes running in the container):
 
 ```bash
-pgrep -af "pointlio_mapping|map_builder|go2_preprocessor"
+pgrep -af "pointlio_mapping|map_builder|preprocessor"
 ```
 
 It must print nothing. If it prints something, stop it with `pkill -f <name>`.

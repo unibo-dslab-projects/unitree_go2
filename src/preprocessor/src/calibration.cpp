@@ -1,4 +1,4 @@
-#include "go2_preprocessor/calibration.hpp"
+#include "preprocessor/calibration.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     namespace {
         // the file has 9 decimals, so honest rounding stays near 1e-9; a typo is 1e-3 or more.
         constexpr double kRotationTolerance = 1e-3;

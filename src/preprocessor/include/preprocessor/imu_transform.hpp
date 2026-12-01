@@ -2,7 +2,7 @@
 
 #include <Eigen/Core>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     // subtracts the bias. Expects a reading of the body IMU (/sportmodestate), whose axes are
     // already the body axes.
     Eigen::Vector3f calibrate_gyro(const Eigen::Vector3f &angular_velocity, const Eigen::Vector3f &bias);

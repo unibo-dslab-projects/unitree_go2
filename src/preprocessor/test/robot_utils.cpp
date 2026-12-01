@@ -1,5 +1,5 @@
 // Unit tests for lidar_to_body(), remove_robot_points() and preprocess_cloud().
-#include "go2_preprocessor/robot_utils.hpp"
+#include "preprocessor/robot_utils.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 
 #include <Eigen/Geometry>
 
-namespace go2_preprocessor {
+namespace preprocessor {
 namespace {
 constexpr float kTolerance = 1e-3F;
 
@@ -134,4 +134,4 @@ TEST(PreprocessCloud, EmptyCloudStaysEmpty)
 }
 
 }  // namespace
-}  // namespace go2_preprocessor
+}  // namespace preprocessor

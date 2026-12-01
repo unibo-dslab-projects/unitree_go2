@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(go2_preprocessor)
+project(preprocessor)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(unitree_go REQUIRED)
 
-add_executable(go2_preprocessor
+add_executable(preprocessor
     src/main.cpp
     src/preprocessor_node.cpp
     src/convertor.cpp
@@ -26,12 +26,12 @@ add_executable(go2_preprocessor
     src/calibration.cpp
 )
 
-target_include_directories(go2_preprocessor PRIVATE include)
+target_include_directories(preprocessor PRIVATE include)
 
-ament_target_dependencies(go2_preprocessor rclcpp rcl_interfaces sensor_msgs geometry_msgs unitree_go)
-target_link_libraries(go2_preprocessor Eigen3::Eigen)
+ament_target_dependencies(preprocessor rclcpp rcl_interfaces sensor_msgs geometry_msgs unitree_go)
+target_link_libraries(preprocessor Eigen3::Eigen)
 
-install(TARGETS go2_preprocessor DESTINATION lib/${PROJECT_NAME})
+install(TARGETS preprocessor DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

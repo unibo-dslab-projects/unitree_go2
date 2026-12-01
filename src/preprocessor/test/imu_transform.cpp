@@ -1,11 +1,11 @@
 // Unit tests for calibrate_gyro() and calibrate_accel().
-#include "go2_preprocessor/imu_transform.hpp"
+#include "preprocessor/imu_transform.hpp"
 
 #include <gtest/gtest.h>
 
 #include <Eigen/Core>
 
-namespace go2_preprocessor {
+namespace preprocessor {
 namespace {
 
 // Our Go2's body IMU at rest (2026-10-19 calibration bag): bias and accelerometer.
@@ -34,4 +34,4 @@ TEST(CalibrateAccel, ScalesEveryAxis)
 }
 
 }  // namespace
-}  // namespace go2_preprocessor
+}  // namespace preprocessor

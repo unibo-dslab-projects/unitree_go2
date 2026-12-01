@@ -1,9 +1,9 @@
 // Unit tests for Box::contains().
-#include "go2_preprocessor/schemas.hpp"
+#include "preprocessor/schemas.hpp"
 
 #include <gtest/gtest.h>
 
-namespace go2_preprocessor {
+namespace preprocessor {
 namespace {
 
 // From -1 to 1 on every axis, so it is easy to see which points fall inside.
@@ -35,4 +35,4 @@ TEST(BoxContains, PointOnAFaceIsOutside)
 }
 
 }  // namespace
-}  // namespace go2_preprocessor
+}  // namespace preprocessor

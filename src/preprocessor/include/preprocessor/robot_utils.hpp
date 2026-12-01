@@ -4,9 +4,9 @@
 
 #include <Eigen/Geometry>
 
-#include "go2_preprocessor/schemas.hpp"
+#include "preprocessor/schemas.hpp"
 
-namespace go2_preprocessor {
+namespace preprocessor {
     // turns every point from the lidar frame (utlidar_lidar) into the body frame
     // (x forward, y left, z up): p_body = R * p_lidar + t, with `transform`
     // = SensorCalibration::lidar_to_body. Sets frame_id to "body".

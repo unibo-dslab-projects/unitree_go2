@@ -1,8 +1,8 @@
 #pragma once
 
-#include "go2_preprocessor/calibration.hpp"
-#include "go2_preprocessor/imu_transform.hpp"
-#include "go2_preprocessor/schemas.hpp"
+#include "preprocessor/calibration.hpp"
+#include "preprocessor/imu_transform.hpp"
+#include "preprocessor/schemas.hpp"
 
 #include <cstdint>
 #include <limits>
@@ -12,7 +12,7 @@
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <unitree_go/msg/sport_mode_state.hpp>
 
-namespace go2_preprocessor {
+namespace preprocessor {
     // takes the Go2 lidar and body IMU data into the body frame for Point-LIO:
     // /utlidar/cloud without the robot's own points -> /utlidar/transformed_cloud,
     // the IMU of /sportmodestate calibrated -> /utlidar/transformed_imu.

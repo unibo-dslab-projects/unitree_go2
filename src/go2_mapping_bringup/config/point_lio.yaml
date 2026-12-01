@@ -38,7 +38,7 @@ point_lio:
     runtime_pos_log_enable: false
 
     common:
-      # Input topics. Both come from go2_preprocessor, not from the robot.
+      # Input topics. Both come from preprocessor, not from the robot.
       lid_topic: "/utlidar/transformed_cloud"
       imu_topic: "/utlidar/transformed_imu"
       # true: concatenate con_frame_num consecutive lidar messages into one
@@ -112,7 +112,7 @@ point_lio:
       # Maximum useful lidar range (m); also sets when the local map cube
       # (cube_side_length) is moved.
       det_range: 100.0
-      # go2_preprocessor sends the body accelerometer, scaled so that it reads
+      # preprocessor sends the body accelerometer, scaled so that it reads
       # 9.81 at rest. Without gravity here, Point-LIO would take that 9.81 as
       # the robot speeding up; with gravity at zero (CMU) only the floor in the
       # scans tells it which way is down.
@@ -123,7 +123,7 @@ point_lio:
       gravity: [0.0, 0.0, -9.81]
       # Used instead of that measurement only with start_in_aggressive_motion.
       gravity_init: [0.0, 0.0, -9.81]
-      # Pose of the lidar in the IMU frame. go2_preprocessor already turns
+      # Pose of the lidar in the IMU frame. preprocessor already turns
       # both into the body frame, so they share one frame.
       # T = translation (m), R = 3x3 rotation, row-major.
       extrinsic_T: [0.0, 0.0, 0.0]

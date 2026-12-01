@@ -1,7 +1,7 @@
-# go2_preprocessor settings edited by hand. The measured ones (lidar_to_body,
+# preprocessor settings edited by hand. The measured ones (lidar_to_body,
 # body_imu, range_offset) come from the calibration output, passed to the
 # launch file as calibration_file.
-go2_preprocessor:
+preprocessor:
   ros__parameters:
     # Points inside this box (body frame, metres) hit the robot itself and are
     # dropped. Still CMU's values, built for their lidar_to_body translation
