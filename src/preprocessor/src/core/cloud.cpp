@@ -1,4 +1,4 @@
-#include "preprocessor/schemas.hpp"
+#include "preprocessor/core/cloud.hpp"
 
 namespace preprocessor {
     // strict comparisons: a point exactly on the box limits counts as outside, as in CMU.

@@ -1,5 +1,5 @@
 // Unit tests for Box::contains().
-#include "preprocessor/schemas.hpp"
+#include "preprocessor/core/cloud.hpp"
 
 #include <gtest/gtest.h>
 

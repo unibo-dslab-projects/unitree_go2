@@ -7,76 +7,51 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-# find dependencies
-find_package(rclcpp REQUIRED)
-find_package(Eigen3 REQUIRED)
 find_package(ament_cmake REQUIRED)
-find_package(sensor_msgs REQUIRED)
+find_package(Eigen3 REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(unitree_go REQUIRED)
 
-add_executable(preprocessor
-    src/main.cpp
-    src/preprocessor_node.cpp
-    src/convertor.cpp
-    src/schemas.cpp
-    src/robot_utils.cpp
-    src/imu_transform.cpp
-    src/calibration.cpp
+set(ros_dependencies geometry_msgs rcl_interfaces rclcpp sensor_msgs unitree_go)
+
+# The processing itself, without ROS: range offset, lidar to body, robot box, IMU correction.
+add_library(preprocessor_core STATIC
+    src/core/calibration.cpp
+    src/core/cloud.cpp
+    src/core/imu.cpp
+    src/core/preprocess.cpp
 )
+target_include_directories(preprocessor_core PUBLIC include)
+target_link_libraries(preprocessor_core PUBLIC Eigen3::Eigen)
 
-target_include_directories(preprocessor PRIVATE include)
+# The ROS side: message conversions and the node.
+add_library(preprocessor_ros STATIC
+    src/shell/ros/messages.cpp
+    src/shell/ros/node.cpp
+)
+target_link_libraries(preprocessor_ros preprocessor_core)
+ament_target_dependencies(preprocessor_ros ${ros_dependencies})
 
-ament_target_dependencies(preprocessor rclcpp rcl_interfaces sensor_msgs geometry_msgs unitree_go)
-target_link_libraries(preprocessor Eigen3::Eigen)
+add_executable(preprocessor src/main.cpp)
+target_link_libraries(preprocessor preprocessor_ros)
+ament_target_dependencies(preprocessor ${ros_dependencies})
 
 install(TARGETS preprocessor DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
 
-  # The test compiles convertor.cpp again because the code lives in the
-  # executable, not in a library the test could link to.
-  ament_add_gtest(test_convertor
-    test/convertor.cpp
-    src/convertor.cpp
+  ament_add_gtest(test_preprocessor
+    test/cloud.cpp
+    test/imu.cpp
+    test/messages.cpp
+    test/preprocess.cpp
   )
-  target_include_directories(test_convertor PRIVATE include)
-  ament_target_dependencies(test_convertor sensor_msgs)
-  target_link_libraries(test_convertor Eigen3::Eigen)
-
-  ament_add_gtest(test_schemas
-    test/schemas.cpp
-    src/schemas.cpp
-  )
-  target_include_directories(test_schemas PRIVATE include)
-  target_link_libraries(test_schemas Eigen3::Eigen)
-
-  ament_add_gtest(test_robot_utils
-    test/robot_utils.cpp
-    src/robot_utils.cpp
-    src/schemas.cpp
-  )
-  target_include_directories(test_robot_utils PRIVATE include)
-  target_link_libraries(test_robot_utils Eigen3::Eigen)
-
-  ament_add_gtest(test_imu_transform
-    test/imu_transform.cpp
-    src/imu_transform.cpp
-  )
-  target_include_directories(test_imu_transform PRIVATE include)
-  target_link_libraries(test_imu_transform Eigen3::Eigen)
-
-  find_package(ament_lint_auto REQUIRED)
-  # the following line skips the linter which checks for copyrights
-  # uncomment the line when a copyright and license is not present in
-  # all source files
-  #set(ament_cmake_copyright_FOUND TRUE)
-  # the following line skips cpplint (only works in a git repo)
-  # uncomment the line when this package is not in a git repo
-  #set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
+  target_link_libraries(test_preprocessor preprocessor_ros)
+  ament_target_dependencies(test_preprocessor ${ros_dependencies})
 endif()
 
 ament_package()

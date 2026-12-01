@@ -1,8 +1,8 @@
 #pragma once
 
-#include "preprocessor/calibration.hpp"
-#include "preprocessor/imu_transform.hpp"
-#include "preprocessor/schemas.hpp"
+#include "preprocessor/core/calibration.hpp"
+#include "preprocessor/core/cloud.hpp"
+#include "preprocessor/core/imu.hpp"
 
 #include <cstdint>
 #include <limits>

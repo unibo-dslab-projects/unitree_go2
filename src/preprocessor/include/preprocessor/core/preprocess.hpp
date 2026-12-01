@@ -4,7 +4,7 @@
 
 #include <Eigen/Geometry>
 
-#include "preprocessor/schemas.hpp"
+#include "preprocessor/core/cloud.hpp"
 
 namespace preprocessor {
     // turns every point from the lidar frame (utlidar_lidar) into the body frame
