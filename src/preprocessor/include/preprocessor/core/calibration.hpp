@@ -17,7 +17,7 @@ namespace preprocessor {
     struct SensorCalibration {
         Eigen::Isometry3f lidar_to_body = Eigen::Isometry3f::Identity();  // translation in m
         BodyImuCalibration body_imu;
-        float range_offset = 0.0F;  // m, subtracted from every lidar range (they read too long)
+        float range_offset;
     };
 
     // turns the 9 numbers of a rotation parameter, row-major as calibration writes them,
