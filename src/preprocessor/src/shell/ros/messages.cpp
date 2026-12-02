@@ -37,7 +37,10 @@ namespace preprocessor {
         points.reserve(point_count);
 
         for (std::size_t i = 0; i < point_count; ++i) {
-            points.push_back(Point{*x, *y, *z, *intensity, *ring, *time});
+            const Point p = Point{*x, *y, *z, *intensity, *ring, *time};
+            if (is_finite(p)) {
+                points.push_back(p);
+            }
 
             ++x;
             ++y;
@@ -82,10 +85,6 @@ namespace preprocessor {
             *intensity = point.intensity;
             *ring = point.ring;
             *time = point.time;
-
-            if (!is_finite(point)) {
-                message.is_dense = false;
-            }
 
             ++x;
             ++y;

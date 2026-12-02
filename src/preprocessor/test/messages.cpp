@@ -96,11 +96,18 @@ TEST_F(ConvertorTest, HeaderIsCopiedAsGiven)
     EXPECT_EQ(message.header.stamp.nanosec, 123'456'789U);
 }
 
-TEST(ToMessage, PointWithNaNMarksMessageNotDense)
+// a NaN between the two good points and an infinity after them: only the good ones are left, in order.
+TEST_F(ConvertorTest, PointsNotFiniteAreDropped)
 {
-    const std::vector<Point> points{Point{std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F, 0.0F, 0, 0.0F}};
+    std::vector<Point> input = points_;
+    input.insert(input.begin() + 1, Point{std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F, 7.0F, 1, 0.02F});
+    input.push_back(Point{0.0F, 0.0F, std::numeric_limits<float>::infinity(), 8.0F, 2, 0.03F});
 
-    EXPECT_FALSE(to_message(points, std_msgs::msg::Header{}).is_dense);
+    const std::vector<Point> result = from_message(to_message(input, header_));
+
+    ASSERT_EQ(result.size(), 2U);
+    EXPECT_EQ(result[0].ring, points_[0].ring);
+    EXPECT_EQ(result[1].ring, points_[1].ring);
 }
 
 TEST(FromMessage, EmptyMessageGivesNoPoints)
