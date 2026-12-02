@@ -81,16 +81,13 @@ namespace preprocessor {
             }
         }
 
-        // names as calibration writes them (report.cpp): a typo is not an error, the value
-        // from the file is silently ignored and the default used.
+        // names as calibration writes them (report.cpp): a typo leaves the right key missing.
         SensorCalibration read_calibration(rclcpp::Node &node)
         {
             SensorCalibration calibration;
 
             calibration.lidar_to_body.linear() = declare_rotation(node, "lidar_to_body.rotation");
             calibration.lidar_to_body.translation() = declare_vector3(node, "lidar_to_body.translation");
-            // a calibration file from before the body IMU has none of these: the defaults then leave
-            // the readings as they are, and the start-up log shows bias 0 and scale 1.
             calibration.body_imu.gyro_bias.x() = declare_float(node, "body_imu.gyro_bias.x");
             calibration.body_imu.gyro_bias.y() = declare_float(node, "body_imu.gyro_bias.y");
             calibration.body_imu.gyro_bias.z() = declare_float(node, "body_imu.gyro_bias.z");
