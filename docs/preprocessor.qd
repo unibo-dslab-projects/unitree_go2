@@ -273,21 +273,30 @@ parts grow by the same factor, because it is a scale and not a bias.
 
 ## Parameters
 
-All are read-only ROS parameters, read once at start-up.
+All are read-only ROS parameters, read once at start-up. None has a default: the first five rows come
+from the calibration file, `robot_box` from `go2_mapping_bringup/config/preprocessor.yaml`.
 
-| Parameter | Default | Meaning |
-|---|---|---|
-| `lidar_to_body.rotation` | CMU's mount | 9 numbers, row-major. Must be a rotation |
-| `lidar_to_body.translation` | (0, 0, -0.046825) | m, 3 numbers |
-| `body_imu.gyro_bias.x`, `.y`, `.z` | 0 | rad/s, subtracted from the gyroscope |
-| `body_imu.accel_scale` | 1.0 | multiplies the accelerometer |
-| `range_offset` | 0 | m, subtracted from every lidar range |
-| `robot_box.min_x`, `max_x` | -0.7, -0.1 | m, body frame |
-| `robot_box.min_y`, `max_y` | -0.3, 0.3 | m |
-| `robot_box.min_z`, `max_z` | -0.646825, -0.046825 | m |
+| Parameter | Meaning |
+|---|---|
+| `lidar_to_body.rotation` | 9 numbers, row-major. Must be a rotation |
+| `lidar_to_body.translation` | m, 3 numbers |
+| `body_imu.gyro_bias.x`, `.y`, `.z` | rad/s, subtracted from the gyroscope |
+| `body_imu.accel_scale` | multiplies the accelerometer |
+| `range_offset` | m, subtracted from every lidar range |
+| `robot_box.min_x`, `max_x` | m, body frame |
+| `robot_box.min_y`, `max_y` | m |
+| `robot_box.min_z`, `max_z` | m |
 
-A name that is not in the table is not an error: ROS ignores it, and the default is used. Check the
-`calibration:` log line.
+A missing value, or one of the wrong type, stops the node at start-up with exit code 1 and names
+the key:
+
+```
+[FATAL] [preprocessor]: robot_box.min_x is missing from the parameter files
+[FATAL] [preprocessor]: range_offset: expected [double] got [integer]
+```
+
+Write every number with a decimal point (`0.0`, not `0`): YAML reads `0` as an integer. A name
+that is not in the table is ignored by ROS; a typo therefore shows up as the right name missing.
 
 ## Topics
 
@@ -322,9 +331,6 @@ in order), `imu`.
 - **The box is still CMU's.** `robot_box` was made for CMU's `lidar_to_body` translation
   (0, 0, -0.046825). Ours is (0.282, 0, 0). The comment in `preprocessor.yaml` says to check it in
   RViz with the real calibration. Not done yet.
-- **No calibration file means CMU's mount.** Started alone without a calibration file, the node uses
-  CMU's rotation and no IMU correction, and the map comes out tilted. `mapping.launch.py` requires
-  `calibration_file`, but `ros2 run` does not. Only the start-up log shows it.
 - **`core/calibration` has no unit test.** It is what stops a stretched or mirrored rotation, and
   the wrong number of values. No test file covers it. `shorten_ranges` has none
   yet either.
