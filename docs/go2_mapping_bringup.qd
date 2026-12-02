@@ -64,8 +64,8 @@ ros2 launch go2_mapping_bringup mapping.launch.py \
     calibration_file:=$HOME/calibration/current.yaml
 ```
 
-`calibration_file` has no default. This is on purpose: without it the preprocessor would use CMU's
-mount values, and the map would come out tilted. Launch stops at once if you forget it.
+`calibration_file` has no default. This is on purpose: the preprocessor has no default for the
+measured values and stops at start-up without them. Launch stops at once if you forget it.
 
 The same command works live and with `ros2 bag play`. All nodes use the stamps inside the messages
 and not the clock, so there is no `use_sim_time` switch (Foxy's bag player has no `--clock`).
