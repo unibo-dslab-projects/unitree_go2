@@ -21,8 +21,8 @@
 namespace preprocessor {
     namespace {
 
-        constexpr char kCloudOutputTopic[] = "/utlidar/transformed_cloud";
-        constexpr char kImuOutputTopic[] = "/utlidar/transformed_imu";
+        constexpr char kCloudOutputTopic[] = "~/cloud";
+        constexpr char kImuOutputTopic[] = "~/imu";
         constexpr char kBaseFrame[] = "base_link";
         constexpr int kCloudQueueSize = 10;
         constexpr int kImuQueueSize = 50;  // the IMU publishes much faster than the lidar

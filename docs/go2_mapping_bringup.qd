@@ -127,8 +127,8 @@ The launch files do not carry data. They only set the names so that the nodes fi
 .mermaid
     flowchart TB
       robot["Go2: /utlidar/cloud and /sportmodestate"] --> pre[preprocessor]
-      pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
-      pre -->|"/utlidar/transformed_imu"| lio
+      pre -->|"/preprocessor/cloud"| lio[Point-LIO]
+      pre -->|"/preprocessor/imu"| lio
       lio -->|"/cloud_registered"| mb[map_builder]
       lio -->|"/aft_mapped_to_init"| mb
       mb -->|"map_builder/delta, pose"| viewer["viewer, later"]

@@ -15,7 +15,7 @@
 
 namespace preprocessor {
     // takes a robot's lidar and IMU readings into the base frame for Point-LIO: the cloud without
-    // the robot's own points -> /utlidar/transformed_cloud, the IMU calibrated -> /utlidar/transformed_imu.
+    // the robot's own points -> /preprocessor/cloud, the IMU calibrated -> /preprocessor/imu.
     // Where the readings come from is up to the RobotInput. Settings are read-only ROS parameters,
     // read once at start-up.
     class PreprocessorNode : public rclcpp::Node {

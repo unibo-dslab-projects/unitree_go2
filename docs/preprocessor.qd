@@ -37,8 +37,8 @@ starts it.
       cal[(calibration.yaml)] --> pre
       box[(preprocessor.yaml)] --> pre
       launch["mapping.launch.py"] -.->|starts| pre
-      pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
-      pre -->|"/utlidar/transformed_imu"| lio
+      pre -->|"/preprocessor/cloud"| lio[Point-LIO]
+      pre -->|"/preprocessor/imu"| lio
 
 The measured numbers (`lidar_to_body`, `body_imu`, `range_offset`) come from the
 [calibration](./calibration.qd) file. The robot box is written by hand in `preprocessor.yaml`.
@@ -48,6 +48,7 @@ The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic
 
 | Data | What the node does | Parameter |
 |---|---|---|
+| Cloud, points not finite | Drops a point whose x, y or z is NaN or infinite, as `calibration` does | none |
 | Cloud, every range | Moves each point back towards the lidar. A point closer than the offset is dropped | `range_offset` |
 | Cloud, every point | Turns it from the lidar frame into the body frame: `p_body = R * p_lidar + t` | `lidar_to_body.*` |
 | Cloud, robot's own points | Drops the points inside a box around the robot's back (body frame) | `robot_box.*` |
@@ -210,12 +211,14 @@ file was applied: look for your numbers there.
       U->>U: 3 remove_robot_points
       U-->>N: list of Point, body frame
       N->>V: to_message(points, header of the input, frame base_link)
-      N->>P: /utlidar/transformed_cloud
+      N->>P: /preprocessor/cloud
 
 The order matters. The robot box is written in the body frame, so the points are turned **before**
 the box is applied. The ranges are shortened first because the offset belongs to the lidar: it is
 measured along each ray from the lidar's centre. A cloud that cannot be read (data shorter than its
 declared size, or a missing field) is logged and skipped by `Go2Input`, and never reaches the node.
+A point whose x, y or z is NaN or infinite is dropped when the cloud is read. No later step makes a
+finite point non-finite, so the output always says `is_dense` true (no such points).
 
 The output keeps the stamp of the input cloud and sets the frame to `base_link`. Its points are
 packed, 22 bytes each with no gaps (the Go2 sends 32, with gaps): Point-LIO finds the fields by
@@ -248,7 +251,7 @@ Without the correction the wall sits 11 cm too far and the floor 5.6 cm too low.
       end
       i -->|"on_imu(sample, header)"| c["correct: gyro - gyro_bias, accel * accel_scale"]
       c --> h["Imu message: stamp of the message, frame base_link"]
-      h --> p(["publish /utlidar/transformed_imu"])
+      h --> p(["publish /preprocessor/imu"])
 
 1 to 1.5 % of the messages repeat the previous sample, with the same stamp and the same values. Point-LIO
 would take the copy as one more measurement at the same instant, so `Go2Input` drops it.
@@ -328,8 +331,8 @@ that is not in the table is ignored by ROS; a typo therefore shows up as the rig
 |---|---|---|---|
 | in | `/utlidar/cloud` | `sensor_msgs/PointCloud2` | sensor data QoS |
 | in | `/sportmodestate` | `unitree_go/SportModeState` | sensor data QoS |
-| out | `/utlidar/transformed_cloud` | `sensor_msgs/PointCloud2`, frame `base_link` | 10 |
-| out | `/utlidar/transformed_imu` | `sensor_msgs/Imu`, frame `base_link` | 50 |
+| out | `/preprocessor/cloud` | `sensor_msgs/PointCloud2`, frame `base_link` | 10 |
+| out | `/preprocessor/imu` | `sensor_msgs/Imu`, frame `base_link` | 50 |
 
 `base_link` is ROS's name for the frame fixed to the robot's base (REP 105). The input topic names are
 fixed in `Go2Input`; ROS remapping covers other names. The output IMU queue is deeper because the IMU is much
