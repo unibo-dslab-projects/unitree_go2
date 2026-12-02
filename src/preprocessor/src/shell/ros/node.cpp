@@ -29,10 +29,6 @@ namespace preprocessor {
         constexpr int kImuQueueSize = 50;  // the IMU publishes much faster than the lidar
         constexpr int kLogPeriodMs = 2000;
 
-        const std::vector<double> kLidarRotation = {-0.965512905, 0.0,          0.260355201, 0.0,         1.0,
-                                                    0.0,          -0.260355201, 0.0,         -0.965512905};
-        const std::vector<double> kLidarTranslation = {0.0, 0.0, -0.046825};  // m
-
         // the node reads its settings once at start-up, so a later `ros2 param set`
         // would be silently ignored. Read-only makes it fail with an error instead.
         rcl_interfaces::msg::ParameterDescriptor read_only()
@@ -42,30 +38,44 @@ namespace preprocessor {
             return descriptor;
         }
 
-        /// ROS parameters have no float type: declared as double, stored as float (required by PointCloud2).
-        float declare_float(rclcpp::Node &node, const std::string &name, double default_value)
+        /// Declares a parameter that has no default: the value must come from a parameter file.
+        /// Throws std::invalid_argument naming the key when it is missing or has another type
+        /// (an integer such as `0` where a double is expected counts as another type).
+        template <typename T> T declare_required(rclcpp::Node &node, const std::string &name)
         {
-            return static_cast<float>(node.declare_parameter<double>(name, default_value, read_only()));
+            const rclcpp::ParameterValue value = node.declare_parameter(name, rclcpp::ParameterValue{}, read_only());
+            if (value.get_type() == rclcpp::ParameterType::PARAMETER_NOT_SET) {
+                throw std::invalid_argument(name + " is missing from the parameter files");
+            }
+            try {
+                return value.get<T>();
+            } catch (const rclcpp::ParameterTypeException &error) {
+                throw std::invalid_argument(name + ": " + error.what());
+            }
+        }
+
+        /// ROS parameters have no float type: declared as double, stored as float (required by PointCloud2).
+        float declare_float(rclcpp::Node &node, const std::string &name)
+        {
+            return static_cast<float>(declare_required<double>(node, name));
         }
 
         // the conversion functions do not know the parameter, so its name is added here.
-        Eigen::Matrix3f
-        declare_rotation(rclcpp::Node &node, const std::string &name, const std::vector<double> &default_values)
+        Eigen::Matrix3f declare_rotation(rclcpp::Node &node, const std::string &name)
         {
+            const auto values = declare_required<std::vector<double>>(node, name);
             try {
-                return rotation_from_parameter(
-                    node.declare_parameter<std::vector<double>>(name, default_values, read_only()));
+                return rotation_from_parameter(values);
             } catch (const std::invalid_argument &error) {
                 throw std::invalid_argument(name + ": " + error.what());
             }
         }
 
-        Eigen::Vector3f
-        declare_vector3(rclcpp::Node &node, const std::string &name, const std::vector<double> &default_values)
+        Eigen::Vector3f declare_vector3(rclcpp::Node &node, const std::string &name)
         {
+            const auto values = declare_required<std::vector<double>>(node, name);
             try {
-                return vector_from_parameter(
-                    node.declare_parameter<std::vector<double>>(name, default_values, read_only()));
+                return vector_from_parameter(values);
             } catch (const std::invalid_argument &error) {
                 throw std::invalid_argument(name + ": " + error.what());
             }
@@ -77,17 +87,16 @@ namespace preprocessor {
         {
             SensorCalibration calibration;
 
-            calibration.lidar_to_body.linear() = declare_rotation(node, "lidar_to_body.rotation", kLidarRotation);
-            calibration.lidar_to_body.translation() =
-                declare_vector3(node, "lidar_to_body.translation", kLidarTranslation);
+            calibration.lidar_to_body.linear() = declare_rotation(node, "lidar_to_body.rotation");
+            calibration.lidar_to_body.translation() = declare_vector3(node, "lidar_to_body.translation");
             // a calibration file from before the body IMU has none of these: the defaults then leave
             // the readings as they are, and the start-up log shows bias 0 and scale 1.
-            calibration.body_imu.gyro_bias.x() = declare_float(node, "body_imu.gyro_bias.x", 0.0);
-            calibration.body_imu.gyro_bias.y() = declare_float(node, "body_imu.gyro_bias.y", 0.0);
-            calibration.body_imu.gyro_bias.z() = declare_float(node, "body_imu.gyro_bias.z", 0.0);
-            calibration.body_imu.accel_scale = declare_float(node, "body_imu.accel_scale", 1.0);
+            calibration.body_imu.gyro_bias.x() = declare_float(node, "body_imu.gyro_bias.x");
+            calibration.body_imu.gyro_bias.y() = declare_float(node, "body_imu.gyro_bias.y");
+            calibration.body_imu.gyro_bias.z() = declare_float(node, "body_imu.gyro_bias.z");
+            calibration.body_imu.accel_scale = declare_float(node, "body_imu.accel_scale");
 
-            calibration.range_offset = declare_float(node, "range_offset", 0.0);
+            calibration.range_offset = declare_float(node, "range_offset");
 
             return calibration;
         }
@@ -128,12 +137,12 @@ namespace preprocessor {
     PreprocessorNode::PreprocessorNode() : Node("preprocessor")
     {
         // where the lidar sees the robot's own back, body frame, metres.
-        robot_body_.min_x = declare_float(*this, "robot_box.min_x", -0.7);
-        robot_body_.max_x = declare_float(*this, "robot_box.max_x", -0.1);
-        robot_body_.min_y = declare_float(*this, "robot_box.min_y", -0.3);
-        robot_body_.max_y = declare_float(*this, "robot_box.max_y", 0.3);
-        robot_body_.min_z = declare_float(*this, "robot_box.min_z", -0.646825);
-        robot_body_.max_z = declare_float(*this, "robot_box.max_z", -0.046825);
+        robot_body_.min_x = declare_float(*this, "robot_box.min_x");
+        robot_body_.max_x = declare_float(*this, "robot_box.max_x");
+        robot_body_.min_y = declare_float(*this, "robot_box.min_y");
+        robot_body_.max_y = declare_float(*this, "robot_box.max_y");
+        robot_body_.min_z = declare_float(*this, "robot_box.min_z");
+        robot_body_.max_z = declare_float(*this, "robot_box.max_z");
 
         calibration_ = read_calibration(*this);
         RCLCPP_INFO(get_logger(), "calibration:\n%s", describe(calibration_).c_str());
