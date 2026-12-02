@@ -57,7 +57,7 @@ def generate_launch_description():
                 LaunchConfiguration('calibration_file'),
             ]),
 
-        # Reads /utlidar/transformed_cloud and /utlidar/transformed_imu.
+        # Reads /preprocessor/cloud and /preprocessor/imu.
         # Publishes /cloud_registered (scans in the world frame camera_init)
         # and /aft_mapped_to_init (odometry).
         Node(

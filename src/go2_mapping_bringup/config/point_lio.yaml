@@ -39,8 +39,8 @@ point_lio:
 
     common:
       # Input topics. Both come from preprocessor, not from the robot.
-      lid_topic: "/utlidar/transformed_cloud"
-      imu_topic: "/utlidar/transformed_imu"
+      lid_topic: "/preprocessor/cloud"
+      imu_topic: "/preprocessor/imu"
       # true: concatenate con_frame_num consecutive lidar messages into one
       # scan (useful for lidars with very sparse frames).
       con_frame: false
