@@ -2,7 +2,6 @@
 
 #include "preprocessor/core/calibration.hpp"
 #include "preprocessor/core/cloud.hpp"
-#include "preprocessor/core/imu.hpp"
 
 #include <cstdint>
 #include <limits>

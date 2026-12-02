@@ -1,13 +1,8 @@
 #include "preprocessor/core/imu.hpp"
 
 namespace preprocessor {
-    Eigen::Vector3f calibrate_gyro(const Eigen::Vector3f &angular_velocity, const Eigen::Vector3f &bias)
+    ImuSample correct(const ImuSample &sample, const ImuCalibration &calibration)
     {
-        return angular_velocity - bias;
-    }
-
-    Eigen::Vector3f calibrate_accel(const Eigen::Vector3f &acceleration, float scale)
-    {
-        return acceleration * scale;
+        return ImuSample{sample.gyro - calibration.gyro_bias, sample.accel * calibration.accel_scale};
     }
 }

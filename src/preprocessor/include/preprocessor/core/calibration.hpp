@@ -1,22 +1,18 @@
 #pragma once
 
+#include "preprocessor/core/imu.hpp"
+
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
 #include <vector>
 
 namespace preprocessor {
-    // the IMU of /sportmodestate. Its axes are the body axes, so it needs no rotation.
-    struct BodyImuCalibration {
-        Eigen::Vector3f gyro_bias = Eigen::Vector3f::Zero();  // rad/s
-        float accel_scale = 1.0F;  // makes the still accelerometer read 9.81 m/s^2, Point-LIO's g
-    };
-
     // everything calibration writes in its parameter file.
     // convention: p_body = R * p_sensor + t. Body frame: x forward, y left, z up.
     struct SensorCalibration {
         Eigen::Isometry3f lidar_to_body = Eigen::Isometry3f::Identity();  // translation in m
-        BodyImuCalibration body_imu;
+        ImuCalibration body_imu;    // the IMU of /sportmodestate, already in the base axes
         float range_offset = 0.0F;  // m, subtracted from every lidar range (they read too long)
     };
 

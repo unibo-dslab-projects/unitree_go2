@@ -1,8 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
-#include <vector>
 
 namespace preprocessor {
 
@@ -13,12 +11,6 @@ namespace preprocessor {
         float intensity = 0.0F;
         std::uint16_t ring = 0;
         float time = 0.0F;
-    };
-
-    struct PointCloud {
-        std::string frame_id;
-        std::int64_t stamp_ns = 0;
-        std::vector<Point> points;
     };
 
     // Axis-aligned box, limits in metres, one min/max pair per axis.

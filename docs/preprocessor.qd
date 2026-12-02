@@ -3,7 +3,7 @@
 # preprocessor
 
 `preprocessor` turns the raw Go2 lidar cloud and body IMU into what Point-LIO expects: both in
-the body frame, corrected with the numbers from `calibration`.
+the body frame (called `base_link` in the messages), corrected with the numbers from `calibration`.
 
 **What.** One ROS 2 node (`ros2 run preprocessor preprocessor`). It runs while you map. It
 listens to the raw lidar cloud and to the robot state, fixes both with the calibration file, and
@@ -93,9 +93,9 @@ core types and back. An arrow means "uses".
       end
       subgraph CORE["preprocessor_core: no ROS"]
         rob["core/preprocess: shorten_ranges, lidar_to_body, remove_robot_points, preprocess_cloud"]
-        imu["core/imu: calibrate_gyro, calibrate_accel"]
+        imu["core/imu: ImuSample, ImuCalibration, correct"]
         cal["core/calibration: rotation_from_parameter, vector_from_parameter"]
-        sch["core/cloud: Point, PointCloud, Box"]
+        sch["core/cloud: Point, Box"]
       end
       main --> node
       node --> conv
@@ -104,6 +104,55 @@ core types and back. An arrow means "uses".
       node --> cal
       conv --> sch
       rob --> sch
+      cal --> imu
+
+### Generic parts and Go2 parts
+
+Most of the work does not depend on the robot. Only three things in the node are tied to the Go2:
+the topic names, how a `SportModeState` message becomes an `ImuSample`, and dropping the IMU
+samples the Go2 sends twice. The core never sees a Go2 message: it gets a list of `Point` and an
+`ImuSample`.
+
+.mermaid
+    flowchart TB
+      subgraph GO2["tied to the Go2 (shell/ros/node)"]
+        topics["topics /utlidar/cloud and /sportmodestate"]
+        state["SportModeState to ImuSample"]
+        repeat["drop repeated IMU samples"]
+      end
+      subgraph GEN["any robot (core/)"]
+        cloud["preprocess_cloud: range offset, lidar to body, robot box"]
+        correct["correct: gyro bias, accel scale"]
+      end
+      topics -->|"list of Point"| cloud
+      topics --> state
+      state --> repeat
+      repeat -->|"ImuSample"| correct
+
+| Part | Tied to | Why |
+|---|---|---|
+| `/utlidar/cloud`, `/sportmodestate` | Go2 | Unitree's topic names |
+| `SportModeState` to `ImuSample` | Go2 | Unitree's message type (`unitree_go`) |
+| Drop repeated IMU samples | Go2 | 1 to 1.5 % of the Go2's messages repeat the previous one |
+| `preprocess_cloud`, `correct` | nothing | plain geometry with the calibration numbers |
+
+So a second robot needs its own version of the three Go2 rows only.
+
+### One list of points, handed along
+
+Each step of the core takes the list of points **by value** and returns it changed. The node hands
+its list over with `std::move`, so the same memory goes through every step and nothing is copied.
+A test that keeps its own list (no `std::move`) gets a copy, and its list stays as it was.
+
+.mermaid
+    flowchart TB
+      m["from_message: a new list, about 4100 points"] -->|std::move| s["shorten_ranges"]
+      s -->|"same list"| l["lidar_to_body"]
+      l -->|"same list"| r["remove_robot_points"]
+      r -->|"same list"| t["to_message"]
+
+Measured on the laptop with the 639 clouds of the 2026-11-30 calibration bag: no memory is taken
+during the lidar step, against 2 allocations and 193 KB per cloud when one step returned a copy.
 
 ### Start-up
 
@@ -140,19 +189,27 @@ file was applied: look for your numbers there.
       participant P as Point-LIO
       G->>N: /utlidar/cloud
       N->>V: from_message(message)
-      V-->>N: PointCloud, lidar frame
-      N->>U: preprocess_cloud(cloud, lidar_to_body, robot_box, range_offset)
+      V-->>N: list of Point, lidar frame
+      N->>U: preprocess_cloud(std::move(points), lidar_to_body, robot_box, range_offset)
       U->>U: 1 shorten_ranges
       U->>U: 2 lidar_to_body
       U->>U: 3 remove_robot_points
-      U-->>N: PointCloud, body frame
-      N->>V: to_message(cloud)
+      U-->>N: list of Point, body frame
+      N->>V: to_message(points, header of the input, frame base_link)
       N->>P: /utlidar/transformed_cloud
 
 The order matters. The robot box is written in the body frame, so the points are turned **before**
 the box is applied. The ranges are shortened first because the offset belongs to the lidar: it is
 measured along each ray from the lidar's centre. A cloud that cannot be read (data shorter than its
 declared size, or a missing field) is logged and skipped.
+
+The output keeps the stamp of the input cloud and sets the frame to `base_link`. Its points are
+packed, 22 bytes each with no gaps (the Go2 sends 32, with gaps): Point-LIO finds the fields by
+name, not by position.
+
+| Field | x | y | z | intensity | ring | time |
+|---|---|---|---|---|---|---|
+| Offset in bytes | 0 | 4 | 8 | 12 | 16 | 18 |
 
 **Example.** Real run of the actual code, with the calibration of 2026-10-19 (`lidar_to_body` and
 `range_offset` 0.1129 m). The points are made up: they were computed back from a known place in the
@@ -172,9 +229,9 @@ Without the correction the wall sits 11 cm too far and the floor 5.6 cm too low.
     flowchart TD
       m["/sportmodestate message"] --> s{"stamp newer than the last one?"}
       s -->|no| drop(["dropped: a repeated sample"])
-      s -->|yes| g["gyro = gyroscope - gyro_bias"]
-      g --> a["accel = accelerometer * accel_scale"]
-      a --> h["Imu message: stamp of the message, frame body"]
+      s -->|yes| i["ImuSample: gyroscope and accelerometer"]
+      i --> c["correct: gyro - gyro_bias, accel * accel_scale"]
+      c --> h["Imu message: stamp of the message, frame base_link"]
       h --> p(["publish /utlidar/transformed_imu"])
 
 1 to 1.5 % of the messages repeat the previous sample, with the same stamp and the same values. Point-LIO
@@ -194,24 +251,25 @@ parts grow by the same factor, because it is a scale and not a bias.
     classDiagram
       class PreprocessorNode
       class SensorCalibration
-      class BodyImuCalibration
+      class ImuCalibration
+      class ImuSample
       class Box
-      class PointCloud
       class Point
       PreprocessorNode *-- SensorCalibration : calibration_
       PreprocessorNode *-- Box : robot_body_
-      SensorCalibration *-- BodyImuCalibration : body_imu
-      PointCloud *-- Point : points
+      SensorCalibration *-- ImuCalibration : body_imu
+      PreprocessorNode ..> ImuSample : one per IMU message
+      PreprocessorNode ..> Point : a list per cloud
 
 | File | Does |
 |---|---|
 | `main` | Starts the node and spins |
 | `shell/ros/node` | The two callbacks, the parameters and the topics |
-| `shell/ros/messages` | `PointCloud2` message to `PointCloud` and back |
+| `shell/ros/messages` | `PointCloud2` message to a list of `Point` and back; the caller gives the output header |
 | `core/preprocess` | `shorten_ranges`, `lidar_to_body`, `remove_robot_points`, `preprocess_cloud` |
-| `core/imu` | `calibrate_gyro` and `calibrate_accel` |
+| `core/imu` | `ImuSample`, `ImuCalibration` and `correct` |
 | `core/calibration` | Turns the parameter numbers into a rotation and a vector, and checks them |
-| `core/cloud` | `Point`, `PointCloud` and `Box` (`contains` uses strict limits) |
+| `core/cloud` | `Point` and `Box` (`contains` uses strict limits) |
 
 ## Parameters
 
@@ -237,10 +295,11 @@ A name that is not in the table is not an error: ROS ignores it, and the default
 |---|---|---|---|
 | in | `/utlidar/cloud` | `sensor_msgs/PointCloud2` | sensor data QoS |
 | in | `/sportmodestate` | `unitree_go/SportModeState` | sensor data QoS |
-| out | `/utlidar/transformed_cloud` | `sensor_msgs/PointCloud2`, frame `body` | 10 |
-| out | `/utlidar/transformed_imu` | `sensor_msgs/Imu`, frame `body` | 50 |
+| out | `/utlidar/transformed_cloud` | `sensor_msgs/PointCloud2`, frame `base_link` | 10 |
+| out | `/utlidar/transformed_imu` | `sensor_msgs/Imu`, frame `base_link` | 50 |
 
-The topic names are fixed in the code. The output IMU queue is deeper because the IMU is much
+`base_link` is ROS's name for the frame fixed to the robot's base (REP 105). The topic names are
+fixed in the code. The output IMU queue is deeper because the IMU is much
 faster than the lidar.
 
 ## Build and test
@@ -269,5 +328,8 @@ in order), `imu`.
 - **`core/calibration` has no unit test.** It is what stops a stretched or mirrored rotation, and
   the wrong number of values. No test file covers it. `shorten_ranges` has none
   yet either.
+- **Built without optimisation.** No build type is set, so CMake compiles at `-O0`. The lidar
+  step takes 3.5 ms per cloud on the laptop, against 0.02 ms with `-O2`; a cloud arrives every
+  65 ms, so it fits. See #41.
 - **The log line counts range drops as robot points.** `robot points removed` is points in minus
   points out, so it also counts the points dropped for being closer than `range_offset`.
