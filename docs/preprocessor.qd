@@ -48,6 +48,7 @@ The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic
 
 | Data | What the node does | Parameter |
 |---|---|---|
+| Cloud, points not finite | Drops a point whose x, y or z is NaN or infinite, as `calibration` does | none |
 | Cloud, every range | Moves each point back towards the lidar. A point closer than the offset is dropped | `range_offset` |
 | Cloud, every point | Turns it from the lidar frame into the body frame: `p_body = R * p_lidar + t` | `lidar_to_body.*` |
 | Cloud, robot's own points | Drops the points inside a box around the robot's back (body frame) | `robot_box.*` |
@@ -216,6 +217,8 @@ The order matters. The robot box is written in the body frame, so the points are
 the box is applied. The ranges are shortened first because the offset belongs to the lidar: it is
 measured along each ray from the lidar's centre. A cloud that cannot be read (data shorter than its
 declared size, or a missing field) is logged and skipped by `Go2Input`, and never reaches the node.
+A point whose x, y or z is NaN or infinite is dropped when the cloud is read. No later step makes a
+finite point non-finite, so the output always says `is_dense` true (no such points).
 
 The output keeps the stamp of the input cloud and sets the frame to `base_link`. Its points are
 packed, 22 bytes each with no gaps (the Go2 sends 32, with gaps): Point-LIO finds the fields by
