@@ -4,6 +4,8 @@
 #include "preprocessor/core/imu.hpp"
 
 #include <functional>
+#include <memory>
+#include <string>
 #include <vector>
 
 #include <rclcpp/node.hpp>
@@ -26,5 +28,8 @@ namespace preprocessor {
         /// so the caller keeps it alive as long as the node.
         virtual void subscribe(rclcpp::Node &node, CloudCallback on_cloud, ImuCallback on_imu) = 0;
     };
+
+    /// The input for the robot named `type` (the `robot` parameter). Throws std::invalid_argument
+    /// listing the valid names for any other value.
     std::unique_ptr<RobotInput> get_robot_input_by_type(const std::string &type);
 }
