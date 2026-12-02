@@ -25,8 +25,8 @@ def generate_launch_description():
     config = os.path.join(share, 'config')
 
     return LaunchDescription([
-        # No default on purpose: without it the preprocessor falls back to
-        # CMU's mount values and Point-LIO builds a tilted map.
+        # No default on purpose: the preprocessor needs the measured values
+        # and stops at start-up without them.
         DeclareLaunchArgument(
             'calibration_file',
             description='absolute path to the calibration output (calibration.yaml)'),
