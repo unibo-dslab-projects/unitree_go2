@@ -2,11 +2,11 @@
 #include "preprocessor/core/calibration.hpp"
 #include "preprocessor/core/imu.hpp"
 #include "preprocessor/core/preprocess.hpp"
+#include "preprocessor/shell/ros/go2_input.hpp"
 #include "preprocessor/shell/ros/messages.hpp"
 
-#include <array>
 #include <cstddef>
-#include <cstdint>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -20,9 +20,7 @@
 namespace preprocessor {
     namespace {
 
-        constexpr char kCloudInputTopic[] = "/utlidar/cloud";
         constexpr char kCloudOutputTopic[] = "/utlidar/transformed_cloud";
-        constexpr char kBodyStateInputTopic[] = "/sportmodestate";
         constexpr char kImuOutputTopic[] = "/utlidar/transformed_imu";
         constexpr char kBaseFrame[] = "base_link";
         constexpr int kCloudQueueSize = 10;
@@ -113,11 +111,6 @@ namespace preprocessor {
             return out.str();
         }
 
-        Eigen::Vector3f to_eigen(const std::array<float, 3> &values)
-        {
-            return Eigen::Vector3f(values[0], values[1], values[2]);
-        }
-
         geometry_msgs::msg::Vector3 to_vector_message(const Eigen::Vector3f &vector)
         {
             geometry_msgs::msg::Vector3 message;
@@ -145,35 +138,25 @@ namespace preprocessor {
         RCLCPP_INFO(get_logger(), "calibration:\n%s", describe(calibration_).c_str());
 
         cloud_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(kCloudOutputTopic, kCloudQueueSize);
-
-        cloud_subscription_ = create_subscription<sensor_msgs::msg::PointCloud2>(
-            kCloudInputTopic, rclcpp::SensorDataQoS(),
-            [this](sensor_msgs::msg::PointCloud2::ConstSharedPtr message) { on_cloud(message); });
-
         imu_publisher_ = create_publisher<sensor_msgs::msg::Imu>(kImuOutputTopic, kImuQueueSize);
 
-        body_state_subscription_ = create_subscription<unitree_go::msg::SportModeState>(
-            kBodyStateInputTopic, rclcpp::SensorDataQoS(),
-            [this](unitree_go::msg::SportModeState::ConstSharedPtr message) { on_body_state(message); });
+        robot_input_ = std::make_unique<Go2Input>();
+        robot_input_->subscribe(
+            *this,
+            [this](std::vector<Point> points, const std_msgs::msg::Header &header) {
+                on_cloud(std::move(points), header);
+            },
+            [this](ImuSample sample, const std_msgs::msg::Header &header) { on_imu(sample, header); });
     }
 
-    void PreprocessorNode::on_cloud(sensor_msgs::msg::PointCloud2::ConstSharedPtr message)
+    void PreprocessorNode::on_cloud(std::vector<Point> points, const std_msgs::msg::Header &input_header)
     {
-        std::vector<Point> points;
-
-        try {
-            points = from_message(*message);
-        } catch (const std::runtime_error &error) {
-            RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), kLogPeriodMs, "cloud skipped: %s", error.what());
-            return;
-        }
-
         const std::size_t points_in = points.size();
 
         points =
             preprocess_cloud(std::move(points), calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
 
-        std_msgs::msg::Header header = message->header;
+        std_msgs::msg::Header header = input_header;
         header.frame_id = kBaseFrame;
         cloud_publisher_->publish(to_message(points, header));
 
@@ -182,26 +165,14 @@ namespace preprocessor {
             points.size(), points_in - points.size());
     }
 
-    void PreprocessorNode::on_body_state(unitree_go::msg::SportModeState::ConstSharedPtr message)
+    void PreprocessorNode::on_imu(ImuSample sample, const std_msgs::msg::Header &input_header)
     {
-        // the stamp inside the message uses the lidar's clock; the receive time does not.
-        const std::int64_t stamp_ns = rclcpp::Time(message->stamp.sec, message->stamp.nanosec).nanoseconds();
-        // 1 to 1.5 % of the messages repeat the previous sample, same stamp and same values
-        // (2026-10-19 bags). Point-LIO would take the copy as one more measurement at the same instant.
-        if (stamp_ns <= last_imu_stamp_ns_) {
-            return;
-        }
-        last_imu_stamp_ns_ = stamp_ns;
-
         // a new message, so the covariances stay all zero ("unknown"), and the orientation stays
         // the identity (w = 1): Point-LIO reads only the rates and the acceleration.
         sensor_msgs::msg::Imu body_imu;
-        body_imu.header.stamp.sec = message->stamp.sec;
-        body_imu.header.stamp.nanosec = message->stamp.nanosec;
+        body_imu.header = input_header;
         body_imu.header.frame_id = kBaseFrame;
-        const ImuSample corrected = correct(
-            ImuSample{to_eigen(message->imu_state.gyroscope), to_eigen(message->imu_state.accelerometer)},
-            calibration_.body_imu);
+        const ImuSample corrected = correct(sample, calibration_.body_imu);
         body_imu.angular_velocity = to_vector_message(corrected.gyro);
         body_imu.linear_acceleration = to_vector_message(corrected.accel);
 

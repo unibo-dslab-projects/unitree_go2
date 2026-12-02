@@ -30,6 +30,7 @@ target_link_libraries(preprocessor_core PUBLIC Eigen3::Eigen)
 
 # The ROS side: message conversions and the node.
 add_library(preprocessor_ros STATIC
+    src/shell/ros/go2_input.cpp
     src/shell/ros/messages.cpp
     src/shell/ros/node.cpp
 )
