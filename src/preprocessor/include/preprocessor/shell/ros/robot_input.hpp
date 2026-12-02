@@ -26,4 +26,5 @@ namespace preprocessor {
         /// so the caller keeps it alive as long as the node.
         virtual void subscribe(rclcpp::Node &node, CloudCallback on_cloud, ImuCallback on_imu) = 0;
     };
+    std::unique_ptr<RobotInput> get_robot_input_by_type(const std::string &type);
 }

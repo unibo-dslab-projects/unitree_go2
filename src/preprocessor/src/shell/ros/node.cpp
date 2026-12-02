@@ -4,6 +4,7 @@
 #include "preprocessor/core/preprocess.hpp"
 #include "preprocessor/shell/ros/go2_input.hpp"
 #include "preprocessor/shell/ros/messages.hpp"
+#include "preprocessor/shell/ros/robot_input.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -126,6 +127,8 @@ namespace preprocessor {
 
     PreprocessorNode::PreprocessorNode() : Node("preprocessor")
     {
+        robot_input_ = get_robot_input_by_type(declare_required<std::string>(*this, "robot"));
+
         // where the lidar sees the robot's own back, body frame, metres.
         robot_body_.min_x = declare_float(*this, "robot_box.min_x");
         robot_body_.max_x = declare_float(*this, "robot_box.max_x");
@@ -140,7 +143,6 @@ namespace preprocessor {
         cloud_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(kCloudOutputTopic, kCloudQueueSize);
         imu_publisher_ = create_publisher<sensor_msgs::msg::Imu>(kImuOutputTopic, kImuQueueSize);
 
-        robot_input_ = std::make_unique<Go2Input>();
         robot_input_->subscribe(
             *this,
             [this](std::vector<Point> points, const std_msgs::msg::Header &header) {

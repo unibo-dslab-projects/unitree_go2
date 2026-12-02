@@ -13,3 +13,4 @@ preprocessor:
       max_y: 0.3
       min_z: -0.646825
       max_z: -0.046825
+    robot: "go2"
