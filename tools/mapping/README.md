@@ -13,7 +13,7 @@ tmux new -s map
 | Script | Does | Writes |
 |---|---|---|
 | `calibration.sh` | runs [calibration](../../src/calibration/README.md) live, records its raw data | `~/calibration/<date>_calibration_NN.yaml`, the link `~/calibration/current.yaml`, the bag `~/bags/<date>_calibration_NN` |
-| `map.sh [--bag]` | runs `mapping.launch.py` (preprocessor, Point-LIO, accumulator) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
+| `map.sh [--bag]` | runs `stack.launch.py` (preprocessor, Point-LIO, accumulator) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
 | `common.sh` | (sourced) the shared checks | |
 
 The two run one after the other and share one file: `current.yaml`. Calibrate at the spot where the

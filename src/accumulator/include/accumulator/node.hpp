@@ -35,7 +35,6 @@ namespace accumulator {
         void publish_delta();
         void publish_pose();
         void publish_full_map();
-        void check_single_instance();
         void on_get_map(
             const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
             std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response);
@@ -69,6 +68,5 @@ namespace accumulator {
         rclcpp::TimerBase::SharedPtr delta_timer_;
         rclcpp::TimerBase::SharedPtr pose_timer_;
         rclcpp::TimerBase::SharedPtr map_timer_;
-        rclcpp::TimerBase::SharedPtr startup_timer_;
     };
 }
