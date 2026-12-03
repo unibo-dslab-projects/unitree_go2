@@ -24,18 +24,14 @@ def generate_launch_description():
         voxel_size = yaml.safe_load(file)['accumulator']['ros__parameters']['voxel_size']
 
     return LaunchDescription([
-        # No default on purpose: the preprocessor needs the measured values
-        # and stops at start-up without them.
         DeclareLaunchArgument(
             'calibration_file',
             description='absolute path to the calibration output (calibration.yaml)'),
-
-        # expanduser runs when the launch starts, so ~ is the home of this machine.
+        # expanduser transforms it to the home of the host machine
         DeclareLaunchArgument(
             'output_dir',
             default_value=os.path.expanduser('~/maps'),
             description='folder where the save service writes one sub-folder per run'),
-
         DeclareLaunchArgument(
             'backend_host',
             default_value='',
@@ -43,17 +39,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'ingest_token',
             default_value=EnvironmentVariable('VCORTEX_INGEST_TOKEN', default_value=''),
-            description='same value as VCORTEX_INGEST_TOKEN on the laptop; empty when that is unset'),
+            description='matching VCORTEX_INGEST_TOKEN on the end; empty when that is unset'),
 
-        # Point-LIO hangs on Ctrl+C with Fast-RTPS (the Foxy default) and exits
-        # cleanly with CycloneDDS, which the robot uses too. A value already
-        # set in the shell is kept.
         SetEnvironmentVariable(
             'RMW_IMPLEMENTATION',
             EnvironmentVariable('RMW_IMPLEMENTATION', default_value='rmw_cyclonedds_cpp')),
 
-        # The node name must stay preprocessor: both yaml files are keyed
-        # by it, and a different name makes ROS ignore them without an error.
         Node(
             package='preprocessor',
             executable='preprocessor',
@@ -63,19 +54,12 @@ def generate_launch_description():
                 os.path.join(config, 'preprocessor.yaml'),
                 LaunchConfiguration('calibration_file'),
             ]),
-
-        # Reads /preprocessor/cloud and /preprocessor/imu.
-        # Publishes /cloud_registered (scans in the world frame camera_init)
-        # and /aft_mapped_to_init (odometry).
         Node(
             package='point_lio_unilidar',
             executable='pointlio_mapping',
             name='point_lio',
             output='screen',
             parameters=[os.path.join(config, 'point_lio.yaml')]),
-
-        # Reads /cloud_registered and /aft_mapped_to_init, builds the voxel map.
-        # The node name must stay accumulator: accumulator.yaml is keyed by it.
         Node(
             package='accumulator',
             executable='accumulator',
@@ -89,9 +73,6 @@ def generate_launch_description():
                 ('cloud', '/cloud_registered'),
                 ('odom', '/aft_mapped_to_init'),
             ]),
-
-        # Next to accumulator, so GetMap's whole map never crosses the Wi-Fi as DDS.
-        # voxel_size comes from accumulator.yaml: the backend must use accumulator's grid.
         Node(
             package='vcortex_bridge',
             executable='vcortex_bridge',

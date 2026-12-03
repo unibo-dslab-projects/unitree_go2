@@ -160,8 +160,7 @@ Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world 
 
 Each file starts with a key: the **node name**. ROS gives the file to the node with that name and
 ignores it for all others. If the key and the name differ, ROS says nothing and the node runs with its
-defaults. This is why the launch file comments say "the node name must stay `preprocessor`".
-
+defaults.
 For the preprocessor two files are given. The second wins when both set a value. The robot box is in
 `preprocessor.yaml` and the measured numbers are in the calibration file, so they never clash.
 
