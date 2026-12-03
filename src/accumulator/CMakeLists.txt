@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(map_builder)
+project(accumulator)
 
 # C++17: std::filesystem, std::optional, unordered_map::try_emplace.
 set(CMAKE_CXX_STANDARD 17)
@@ -17,48 +17,48 @@ find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
-find_package(go2_mapping_msgs REQUIRED)
+find_package(accumulator_msgs REQUIRED)
 find_package(PCL REQUIRED COMPONENTS common io)
 
 # The core: plain C++, no ROS, no PCL. The node, the tool and any test link it,
 # so nothing is compiled twice.
 # Only files that exist are listed. Uncomment a line or a block when its file
 # is written, then run colcon build once so clangd sees the new file.
-add_library(map_builder_core STATIC
+add_library(accumulator_core STATIC
     src/voxel_map.cpp
     src/trajectory.cpp
 )
-target_include_directories(map_builder_core PUBLIC include)
+target_include_directories(accumulator_core PUBLIC include)
 
 # Saving to disk: needs PCL for the PCD writer.
-add_library(map_builder_io STATIC
+add_library(accumulator_io STATIC
     src/map_io.cpp
 )
-target_include_directories(map_builder_io PUBLIC include ${PCL_INCLUDE_DIRS})
-target_link_libraries(map_builder_io map_builder_core ${PCL_LIBRARIES})
+target_include_directories(accumulator_io PUBLIC include ${PCL_INCLUDE_DIRS})
+target_link_libraries(accumulator_io accumulator_core ${PCL_LIBRARIES})
 
 # The ROS node.
-add_executable(map_builder
+add_executable(accumulator
     src/main.cpp
     src/cloud_msg.cpp
     src/node.cpp
 )
-target_link_libraries(map_builder map_builder_io)
-ament_target_dependencies(map_builder
-    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs geometry_msgs std_srvs go2_mapping_msgs)
+target_link_libraries(accumulator accumulator_io)
+ament_target_dependencies(accumulator
+    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs geometry_msgs std_srvs accumulator_msgs)
 
 # Offline check of the voxel map on a PCD file, no ROS.
 add_executable(voxel_count src/voxel_count.cpp)
 target_include_directories(voxel_count PRIVATE ${PCL_INCLUDE_DIRS})
-target_link_libraries(voxel_count map_builder_core ${PCL_LIBRARIES})
+target_link_libraries(voxel_count accumulator_core ${PCL_LIBRARIES})
 
-install(TARGETS map_builder voxel_count DESTINATION lib/${PROJECT_NAME})
+install(TARGETS accumulator voxel_count DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   # A test links the core instead of compiling its sources again, e.g.:
   # ament_add_gtest(test_voxel_map test/voxel_map.cpp)
-  # target_link_libraries(test_voxel_map map_builder_core)
+  # target_link_libraries(test_voxel_map accumulator_core)
 
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

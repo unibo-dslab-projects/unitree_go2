@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Maps live with the calibration from calibration.sh, made at most 15 minutes earlier at the same
-# start spot: preprocessor, Point-LIO and map_builder run until Ctrl-C, then map_builder writes
+# start spot: preprocessor, Point-LIO and accumulator run until Ctrl-C, then accumulator writes
 # the map. Run on the robot computer, inside tmux.
 #
 #   tools/mapping/map.sh          map until Ctrl-C
@@ -72,9 +72,9 @@ info "Maps:        $MAP_DIR"
 ((record_bag)) && info "Bag:         $bag"
 read -r -p "Press Enter to start, with the robot standing still (Ctrl-C cancels) " _
 
-# Marks the start, to find the folder map_builder writes on the way out.
+# Marks the start, to find the folder accumulator writes on the way out.
 started="$(mktemp)"
-# Ctrl-C reaches every node; map_builder saves on it. The script survives it to report.
+# Ctrl-C reaches every node; accumulator saves on it. The script survives it to report.
 trap ':' INT
 ((record_bag)) && start_recorder "$bag" "${TOPICS[@]}"
 ticker &
@@ -89,7 +89,7 @@ info ""
 folder="$(find "$MAP_DIR" -mindepth 1 -maxdepth 1 -type d -newer "$started" | sort | tail -n 1)"
 rm -f "$started"
 if [ -z "$folder" ] || [ ! -f "$folder/map.pcd" ]; then
-    warn "no map was saved: did Point-LIO send any scan? Look for map_builder's lines in the output above."
+    warn "no map was saved: did Point-LIO send any scan? Look for accumulator's lines in the output above."
     exit 1
 fi
 summarize "$folder"

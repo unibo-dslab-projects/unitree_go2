@@ -1,4 +1,4 @@
-#include "map_builder/map_io.hpp"
+#include "accumulator/map_io.hpp"
 
 #include <ctime>
 #include <fstream>
@@ -10,10 +10,10 @@
 #include <pcl/register_point_struct.h>
 
 POINT_CLOUD_REGISTER_POINT_STRUCT(
-    map_builder::Point,
+    accumulator::Point,
     (float, x, x)(float, y, y)(float, z, z)(float, intensity, intensity)(std::uint32_t, num_scan_seen, num_scan_seen))
 
-namespace map_builder {
+namespace accumulator {
     namespace {
         constexpr std::uint64_t kNanosecondsPerSecond = 1'000'000'000;
 

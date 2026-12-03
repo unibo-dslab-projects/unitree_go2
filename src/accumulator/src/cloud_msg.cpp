@@ -1,11 +1,11 @@
-#include "map_builder/cloud_msg.hpp"
+#include "accumulator/cloud_msg.hpp"
 
 #include <cstdint>
 #include <stdexcept>
 
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 
-namespace map_builder {
+namespace accumulator {
     std::vector<Point> from_message(const sensor_msgs::msg::PointCloud2 &message)
     {
         std::vector<Point> points;

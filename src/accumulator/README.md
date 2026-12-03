@@ -1,4 +1,4 @@
-# map_builder
+# accumulator
 
 Collects Point-LIO's output into one map and one path, and saves both to disk.
 
@@ -13,27 +13,27 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
 
 | Name | Kind | What |
 |---|---|---|
-| `/map_builder/delta` | topic, `go2_mapping_msgs/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
-| `/map_builder/pose` | topic, `geometry_msgs/PoseStamped` | the newest robot pose, 10 times a second |
-| `/map_builder/full_map` | topic, `sensor_msgs/PointCloud2` | the whole map; off unless `full_map_rate_hz` > 0 |
-| `/map_builder/get_map` | service, `go2_mapping_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it |
-| `/map_builder/save` | service, `std_srvs/Trigger` | writes `map.pcd` and `trajectory.tum` |
+| `/accumulator/delta` | topic, `accumulator_msgs/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
+| `/accumulator/pose` | topic, `geometry_msgs/PoseStamped` | the newest robot pose, 10 times a second |
+| `/accumulator/full_map` | topic, `sensor_msgs/PointCloud2` | the whole map; off unless `full_map_rate_hz` > 0 |
+| `/accumulator/get_map` | service, `accumulator_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it |
+| `/accumulator/save` | service, `std_srvs/Trigger` | writes `map.pcd` and `trajectory.tum` |
 
 - **Out, on disk** (when `save` is called, and on Ctrl-C when `save_on_exit` is true, as in
-  `map_builder.yaml`): one folder per run inside `output_dir`, named after the time of the first
+  `accumulator.yaml`): one folder per run inside `output_dir`, named after the time of the first
   scan in UTC, for example `~/maps/2026-10-19T14:35:23/`. Saving twice in the same run, or
   replaying the same bag again, gives `..._1`, `..._2`.
   - `map.pcd`: one point per cube (the mean), fields `x y z intensity` (float) and `num_scan_seen`
     (uint32), metres, frame `camera_init`.
   - `trajectory.tum`: one line per pose, `stamp x y z qx qy qz qw` (TUM format, stamp in seconds).
 
-Settings are in `go2_mapping_bringup/config/map_builder.yaml`. That file is copied at build time:
+Settings are in `go2_mapping_bringup/config/accumulator.yaml`. That file is copied at build time:
 after editing it, run `colcon build --packages-select go2_mapping_bringup`.
 
 ## Testing on a recorded bag
 
 This replays the 2026-10-19 straight walk (`2026-10-19_line_01`, taped 5.40 m) through the whole
-chain: preprocessor, Point-LIO, map_builder. Everything runs on the laptop, in the `foxy`
+chain: preprocessor, Point-LIO, accumulator. Everything runs on the laptop, in the `foxy`
 container. It takes about 5 minutes.
 
 ### 1. Build
@@ -63,7 +63,7 @@ Before starting, check that nothing from an earlier run is still alive (a closed
 nodes running in the container):
 
 ```bash
-pgrep -af "pointlio_mapping|map_builder|preprocessor"
+pgrep -af "pointlio_mapping|accumulator|preprocessor"
 ```
 
 It must print nothing. If it prints something, stop it with `pkill -f <name>`.
@@ -85,16 +85,16 @@ ros2 run calibration calibration --ros-args \
     -p output:=$HOME/Documents/Uni/thesis/calibration/2026-10-19_calibration_03.yaml
 ```
 
-Wait for this line from map_builder:
+Wait for this line from accumulator:
 
 ```
-[map_builder]: voxel size 0.050 m, delta 2.0 Hz, pose 10.0 Hz, full map 0.0 Hz, run_id ..., output_dir .../maps
+[accumulator]: voxel size 0.050 m, delta 2.0 Hz, pose 10.0 Hz, full map 0.0 Hz, run_id ..., output_dir .../maps
 ```
 
 ### 4. Terminal 2: watch the deltas
 
 ```bash
-PYTHONUNBUFFERED=1 ros2 topic echo --no-arr /map_builder/delta | grep '^seq:'
+PYTHONUNBUFFERED=1 ros2 topic echo --no-arr /accumulator/delta | grep '^seq:'
 ```
 
 `--no-arr` hides the point data, and `grep '^seq:'` keeps only the counter (a plain `grep seq`
@@ -119,20 +119,20 @@ While it plays:
 
 ### 6. Stop and save
 
-When the bag has finished, press Ctrl-C in terminal 2, then in terminal 1. map_builder saves on the
+When the bag has finished, press Ctrl-C in terminal 2, then in terminal 1. accumulator saves on the
 way out (`save_on_exit`) and terminal 1 prints:
 
 ```
-[map_builder]: saved 44641 points and 297 poses to /home/nick/Documents/Uni/thesis/maps/2026-10-19T14:35:23
+[accumulator]: saved 44641 points and 297 poses to /home/nick/Documents/Uni/thesis/maps/2026-10-19T14:35:23
 ```
 
 If that folder already exists from an earlier replay, the new one is `..._1`. Point-LIO ends with
 `terminate called without an active exception` and launch reports `process has died`: that is
 Point-LIO's known exit flaw (see [docs/mapping_stack.md](../../docs/mapping_stack.md), step 5), not
-map_builder.
+accumulator.
 
 To save in the middle of a run without stopping, call the service:
-`ros2 service call /map_builder/save std_srvs/srv/Trigger`. The answer names the folder.
+`ros2 service call /accumulator/save std_srvs/srv/Trigger`. The answer names the folder.
 
 ### 7. Check the result
 
@@ -143,7 +143,7 @@ RUN=~/Documents/Uni/thesis/maps/2026-10-19T14:35:23
 grep POINTS $RUN/map.pcd
 wc -l < $RUN/trajectory.tum
 tail -1 $RUN/trajectory.tum
-ros2 run map_builder voxel_count $RUN/map.pcd 0.05
+ros2 run accumulator voxel_count $RUN/map.pcd 0.05
 ```
 
 What a correct run gives (measured on 2026-10-28, body IMU, calibration from
@@ -163,14 +163,14 @@ rebuild, and run again.
 
 ### 8. Optional: look at the map in RViz
 
-In `go2_mapping_bringup/config/map_builder.yaml` set `full_map_rate_hz: 0.2`, rebuild the bringup
+In `go2_mapping_bringup/config/accumulator.yaml` set `full_map_rate_hz: 0.2`, rebuild the bringup
 package, and start the test again. In a fourth terminal (same four lines as step 2):
 
 ```bash
 QT_QPA_PLATFORM=xcb rviz2
 ```
 
-Type `camera_init` as Fixed Frame, add a PointCloud2 display on `/map_builder/full_map`, and set its
+Type `camera_init` as Fixed Frame, add a PointCloud2 display on `/accumulator/full_map`, and set its
 Durability to *Transient Local* (so RViz gets the last map even if it starts late). Walls must be
 thin and straight, not doubled. Set `full_map_rate_hz` back to 0 afterwards: every message holds
 the whole map.
@@ -179,7 +179,7 @@ the whole map.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `N publishers detected on topic /map_builder/delta: another map builder is running`, then the node stops | a map_builder from an earlier run is still alive | `pgrep -af map_builder`, stop it, start again |
+| `N publishers detected on topic /accumulator/delta: another accumulator is running`, then the node stops | an accumulator from an earlier run is still alive | `pgrep -af accumulator`, stop it, start again |
 | `save` answers `map is empty` | no scan arrived | is Point-LIO running? `ros2 topic hz /cloud_registered` while the bag plays |
 | terminal 2 prints nothing | the bag is not playing, or the terminals use different `ROS_DOMAIN_ID` / RMW | check the exports in all terminals |
 | `Frame ID mismatch: expected camera_init, got ...` | something else publishes on `/cloud_registered` | find it with `ros2 topic info -v /cloud_registered` |

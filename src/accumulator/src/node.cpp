@@ -1,6 +1,6 @@
-#include "map_builder/node.hpp"
-#include "map_builder/cloud_msg.hpp"
-#include "map_builder/map_io.hpp"
+#include "accumulator/node.hpp"
+#include "accumulator/cloud_msg.hpp"
+#include "accumulator/map_io.hpp"
 
 #include <cinttypes>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <stdexcept>
 
-namespace map_builder {
+namespace accumulator {
     namespace {
         constexpr int kInputQueueSize = 100;
         constexpr int kDeltaQueueSize = 25;
@@ -43,8 +43,8 @@ namespace map_builder {
         }
     }  // namespace
 
-    MapBuilderNode::MapBuilderNode()
-        : Node("map_builder"),
+    AccumulatorNode::AccumulatorNode()
+        : Node("accumulator"),
           map_(declare_parameter<double>("voxel_size", 0.05, read_only()))  // no default constructor
     {
         const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0, false);
@@ -61,15 +61,15 @@ namespace map_builder {
             "cloud", input_qos, [this](sensor_msgs::msg::PointCloud2::ConstSharedPtr message) { on_cloud(message); });
         odom_sub_ = create_subscription<nav_msgs::msg::Odometry>(
             "odom", input_qos, [this](nav_msgs::msg::Odometry::ConstSharedPtr message) { on_odometry(message); });
-        delta_pub_ = create_publisher<go2_mapping_msgs::msg::MapDelta>(
+        delta_pub_ = create_publisher<accumulator_msgs::msg::MapDelta>(
             "~/delta", rclcpp::QoS(rclcpp::KeepLast(kDeltaQueueSize)).reliable());
         pose_pub_ =
             create_publisher<geometry_msgs::msg::PoseStamped>("~/pose", rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
-        get_map_srv_ = create_service<go2_mapping_msgs::srv::GetMap>(
+        get_map_srv_ = create_service<accumulator_msgs::srv::GetMap>(
             "~/get_map",
             [this](
-                const std::shared_ptr<go2_mapping_msgs::srv::GetMap::Request> request,
-                std::shared_ptr<go2_mapping_msgs::srv::GetMap::Response> response) { on_get_map(request, response); });
+                const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> request,
+                std::shared_ptr<accumulator_msgs::srv::GetMap::Response> response) { on_get_map(request, response); });
         save_srv_ = create_service<std_srvs::srv::Trigger>(
             "~/save", [this](
                           const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
@@ -91,7 +91,7 @@ namespace map_builder {
             map_.voxel_size(), delta_rate_hz, pose_rate_hz, full_map_rate_hz, run_id_, output_dir_.c_str());
     }
 
-    void MapBuilderNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
+    void AccumulatorNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
     {
         std::vector<Point> points;
 
@@ -122,7 +122,7 @@ namespace map_builder {
             get_logger(), *get_clock(), kLogPeriodMs, "Voxels %zu, added %zu points from cloud", map_.size(), added);
     }
 
-    void MapBuilderNode::on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message)
+    void AccumulatorNode::on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message)
     {
         const auto &position = message->pose.pose.position;
         const auto &orientation = message->pose.pose.orientation;
@@ -146,7 +146,7 @@ namespace map_builder {
         pose_published_ = false;
     }
 
-    void MapBuilderNode::publish_delta()
+    void AccumulatorNode::publish_delta()
     {
         std::vector<Point> points = map_.take_changed_voxels();
         if (points.empty()) {
@@ -156,7 +156,7 @@ namespace map_builder {
         header.stamp = newest_stamp_;
         header.frame_id = frame_id_;
 
-        go2_mapping_msgs::msg::MapDelta delta;
+        accumulator_msgs::msg::MapDelta delta;
         delta.header = header;
         delta.run_id = run_id_;
         delta.seq = ++seq_;
@@ -164,7 +164,7 @@ namespace map_builder {
         delta_pub_->publish(delta);
     }
 
-    void MapBuilderNode::publish_pose()
+    void AccumulatorNode::publish_pose()
     {
         if (!latest_pose_ || pose_published_) {
             return;
@@ -173,7 +173,7 @@ namespace map_builder {
         pose_published_ = true;
     }
 
-    void MapBuilderNode::publish_full_map()
+    void AccumulatorNode::publish_full_map()
     {
         if (!map_.size()) {
             return;
@@ -185,7 +185,7 @@ namespace map_builder {
         cloud_pub_->publish(to_message(map_.all(), header));
     }
 
-    void MapBuilderNode::check_single_instance()
+    void AccumulatorNode::check_single_instance()
     {
         startup_timer_->cancel();  // run once
 
@@ -193,15 +193,15 @@ namespace map_builder {
         const std::size_t pubs = count_publishers(delta_pub_->get_topic_name());
         if (pubs > 1) {
             RCLCPP_FATAL(
-                get_logger(), "%zu publishers detected on topic %s: another map builder is running", pubs,
+                get_logger(), "%zu publishers detected on topic %s: another accumulator is running", pubs,
                 delta_pub_->get_topic_name());
             rclcpp::shutdown();
         }
     }
 
-    void MapBuilderNode::on_get_map(
-        const std::shared_ptr<go2_mapping_msgs::srv::GetMap::Request> & /*request*/,
-        std::shared_ptr<go2_mapping_msgs::srv::GetMap::Response> &response)
+    void AccumulatorNode::on_get_map(
+        const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> & /*request*/,
+        std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response)
     {
         // sending pending points as a delta, so the snapshot matches seq_ exactly
         publish_delta();
@@ -214,7 +214,7 @@ namespace map_builder {
         response->points = to_message(map_.all(), header);
     }
 
-    void MapBuilderNode::on_save(
+    void AccumulatorNode::on_save(
         const std::shared_ptr<std_srvs::srv::Trigger::Request> & /*request*/,
         std::shared_ptr<std_srvs::srv::Trigger::Response> &response)
     {
@@ -228,7 +228,7 @@ namespace map_builder {
         }
     }
 
-    void MapBuilderNode::save_at_exit()
+    void AccumulatorNode::save_at_exit()
     {
         if (!save_on_exit_) {
             return;
@@ -241,7 +241,7 @@ namespace map_builder {
         }
     }
 
-    std::filesystem::path MapBuilderNode::save_map()
+    std::filesystem::path AccumulatorNode::save_map()
     {
         if (output_dir_.empty()) {
             throw std::runtime_error("output_dir is not set");

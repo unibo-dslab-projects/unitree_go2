@@ -1,10 +1,10 @@
-#include "map_builder/voxel_map.hpp"
+#include "accumulator/voxel_map.hpp"
 
 #include <cmath>
 #include <limits>
 #include <stdexcept>
 
-namespace map_builder {
+namespace accumulator {
     namespace {
         // large primes from Teschner et al. 2003, "Optimized Spatial Hashing for
         // Collision Detection of Deformable Objects"
@@ -148,4 +148,4 @@ namespace map_builder {
         }
     }
 
-}  // namespace map_builder
+}  // namespace accumulator

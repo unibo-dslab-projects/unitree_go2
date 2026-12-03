@@ -10,9 +10,9 @@
 
 namespace vcortex_bridge {
     namespace {
+        using accumulator_msgs::msg::MapDelta;
+        using accumulator_msgs::srv::GetMap;
         using geometry_msgs::msg::PoseStamped;
-        using go2_mapping_msgs::msg::MapDelta;
-        using go2_mapping_msgs::srv::GetMap;
 
         // the ingest format, as the backend's protocol/ingest.hpp defines it
         constexpr int kProtocol = 2;
@@ -24,7 +24,7 @@ namespace vcortex_bridge {
         constexpr std::size_t kPoseRecordSize = 24;
 
         constexpr std::chrono::milliseconds kMapCheckPeriod{200};
-        // an answer that never comes (map_builder restarted) must not block the next request
+        // an answer that never comes (accumulator restarted) must not block the next request
         constexpr std::chrono::seconds kMapTimeout{5};
 
         // the robot and the laptop are both little-endian, like the format: a plain copy
@@ -106,14 +106,14 @@ namespace vcortex_bridge {
             throw std::invalid_argument("pose_period must be positive");
         }
 
-        // same depth as map_builder's publisher, so a short stall here loses no delta
+        // same depth as accumulator's publisher, so a short stall here loses no delta
         delta_sub_ = create_subscription<MapDelta>(
-            "map_builder/delta", rclcpp::QoS(rclcpp::KeepLast(25)).reliable(),
+            "accumulator/delta", rclcpp::QoS(rclcpp::KeepLast(25)).reliable(),
             [this](MapDelta::ConstSharedPtr delta) { on_delta(delta); });
         pose_sub_ = create_subscription<PoseStamped>(
-            "map_builder/pose", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
+            "accumulator/pose", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
             [this](PoseStamped::ConstSharedPtr pose) { on_pose(pose); });
-        get_map_ = create_client<GetMap>("map_builder/get_map");
+        get_map_ = create_client<GetMap>("accumulator/get_map");
 
         map_timer_ = create_wall_timer(kMapCheckPeriod, [this]() { request_map_if_needed(); });
         pose_timer_ = create_wall_timer(std::chrono::duration<double>(pose_period), [this]() { send_poses(); });
