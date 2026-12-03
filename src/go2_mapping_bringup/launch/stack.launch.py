@@ -83,5 +83,6 @@ def generate_launch_description():
                 'token': LaunchConfiguration('ingest_token'),
                 'voxel_size': voxel_size,
             }],
+            remappings=[('odom', '/aft_mapped_to_init')],
             condition=LaunchConfigurationNotEquals('backend_host', '')),
     ])

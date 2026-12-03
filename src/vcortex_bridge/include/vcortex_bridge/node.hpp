@@ -11,7 +11,7 @@
 
 #include <accumulator_msgs/msg/map_delta.hpp>
 #include <accumulator_msgs/srv/get_map.hpp>
-#include <geometry_msgs/msg/pose_stamped.hpp>
+#include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 namespace vcortex_bridge {
@@ -21,7 +21,7 @@ namespace vcortex_bridge {
         float x, y, z, yaw;
     };
 
-    // carries accumulator's map and poses to the vcortex backend.
+    // carries accumulator's map and Point-LIO's poses to the vcortex backend.
     // every new session starts with a full map from GetMap, then the deltas that follow it.
     class BridgeNode : public rclcpp::Node {
     public:
@@ -31,7 +31,7 @@ namespace vcortex_bridge {
         void request_map_if_needed();
         void on_map(std::uint64_t session, const accumulator_msgs::srv::GetMap::Response &map);
         void on_delta(const accumulator_msgs::msg::MapDelta::ConstSharedPtr &delta);
-        void on_pose(const geometry_msgs::msg::PoseStamped::ConstSharedPtr &pose);
+        void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &odometry);
         void send_poses();
         bool synced() const;
 
@@ -52,7 +52,7 @@ namespace vcortex_bridge {
         std::vector<Pose> poses_;
 
         rclcpp::Subscription<accumulator_msgs::msg::MapDelta>::SharedPtr delta_sub_;
-        rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr pose_sub_;
+        rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odometry_sub_;
         rclcpp::Client<accumulator_msgs::srv::GetMap>::SharedPtr get_map_;
         rclcpp::TimerBase::SharedPtr map_timer_;
         rclcpp::TimerBase::SharedPtr pose_timer_;

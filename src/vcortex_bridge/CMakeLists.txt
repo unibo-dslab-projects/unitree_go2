@@ -13,6 +13,7 @@ find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(accumulator_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
 # beast is header-only
 find_package(Boost REQUIRED)
 find_package(Threads REQUIRED)
@@ -24,7 +25,7 @@ add_executable(vcortex_bridge
 )
 target_include_directories(vcortex_bridge PRIVATE include ${Boost_INCLUDE_DIRS})
 target_link_libraries(vcortex_bridge Threads::Threads)
-ament_target_dependencies(vcortex_bridge rclcpp geometry_msgs sensor_msgs accumulator_msgs)
+ament_target_dependencies(vcortex_bridge rclcpp geometry_msgs nav_msgs sensor_msgs accumulator_msgs)
 
 install(TARGETS vcortex_bridge DESTINATION lib/${PROJECT_NAME})
 

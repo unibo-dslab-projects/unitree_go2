@@ -3,7 +3,7 @@
 <package format="3">
   <name>vcortex_bridge</name>
   <version>0.0.0</version>
-  <description>send accumulator's map and poses to the vcortex backend over a websocket</description>
+  <description>send accumulator's map and Point-LIO's poses to the vcortex backend over a websocket</description>
   <maintainer email="nick.ghignatti@gmail.com">nick</maintainer>
   <license>GPL-3.0</license>
 
@@ -12,6 +12,7 @@
   <depend>boost</depend>
   <depend>geometry_msgs</depend>
   <depend>accumulator_msgs</depend>
+  <depend>nav_msgs</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
 
