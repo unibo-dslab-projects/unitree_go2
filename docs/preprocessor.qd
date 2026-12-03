@@ -22,7 +22,7 @@ truth. The raw Go2 data does neither:
 
 Fed raw, Point-LIO draws a tilted and stretched map.
 
-**When.** Every time you map. It is the first node of the mapping chain, and `mapping.launch.py`
+**When.** Every time you map. It is the first node of the mapping chain, and `stack.launch.py`
 starts it.
 
 ## Where it sits
@@ -36,7 +36,7 @@ starts it.
       robot --> pre[preprocessor]
       cal[(calibration.yaml)] --> pre
       box[(preprocessor.yaml)] --> pre
-      launch["mapping.launch.py"] -.->|starts| pre
+      launch["stack.launch.py"] -.->|starts| pre
       pre -->|"/preprocessor/cloud"| lio[Point-LIO]
       pre -->|"/preprocessor/imu"| lio
 
@@ -63,7 +63,7 @@ Intensity, ring and time of each point, and the stamp of the cloud, pass through
 With the whole mapping chain (preprocessor, Point-LIO, accumulator):
 
 ```bash
-ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=$HOME/calibration/current.yaml
+ros2 launch go2_mapping_bringup stack.launch.py calibration_file:=$HOME/calibration/current.yaml
 ```
 
 `tools/mapping/map.sh` starts the same chain with the current calibration. The node alone:

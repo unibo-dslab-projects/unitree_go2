@@ -14,7 +14,7 @@ come, the points would pile up and the file would be huge. Point-LIO also does n
 default. `accumulator` folds the repeats into one mean point per cube and counts how many scans saw
 each cube, so a walk ends with two small files that the rest of the thesis can use.
 
-**When.** Every time you map. `mapping.launch.py` starts it on the robot.
+**When.** Every time you map. `stack.launch.py` starts it on the robot.
 
 ## Where it sits
 

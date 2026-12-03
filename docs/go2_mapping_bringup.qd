@@ -40,7 +40,7 @@ their own pages: [preprocessor](./preprocessor.qd) and [accumulator](./accumulat
 
 | File | Does |
 |---|---|
-| `launch/mapping.launch.py` | Starts the preprocessor, Point-LIO, `accumulator`, and `vcortex_bridge` when `backend_host` is set |
+| `launch/stack.launch.py` | Starts the preprocessor, Point-LIO, `accumulator`, and `vcortex_bridge` when `backend_host` is set |
 | `config/preprocessor.yaml` | The robot box of `preprocessor` |
 | `config/point_lio.yaml` | All settings of Point-LIO |
 | `config/accumulator.yaml` | Voxel size and publish rates of `accumulator` |
@@ -59,7 +59,7 @@ tools/mapping/map.sh
 The launch file alone:
 
 ```bash
-ros2 launch go2_mapping_bringup mapping.launch.py \
+ros2 launch go2_mapping_bringup stack.launch.py \
     calibration_file:=$HOME/calibration/current.yaml
 ```
 
@@ -73,11 +73,11 @@ and not the clock, so there is no `use_sim_time` switch (Foxy's bag player has n
 
 ### Who starts whom
 
-`mapping.launch.py` is a list of actions. ROS runs them in order. The last one has a condition.
+`stack.launch.py` is a list of actions. ROS runs them in order. The last one has a condition.
 
 .mermaid
     flowchart TB
-      subgraph M["mapping.launch.py"]
+      subgraph M["stack.launch.py"]
         a1["1 declare calibration_file, output_dir, backend_host, ingest_token"]
         a2["2 set RMW_IMPLEMENTATION"]
         a3["3 Node preprocessor"]
@@ -99,7 +99,7 @@ Step 2 is explained in [Which DDS](#which-dds).
       participant O as point_lio
       participant B as accumulator
       participant V as vcortex_bridge
-      U->>L: mapping.launch.py calibration_file:=...
+      U->>L: stack.launch.py calibration_file:=...
       L->>L: set RMW_IMPLEMENTATION if the shell has none
       L->>P: start, parameters from preprocessor.yaml then the calibration file
       L->>O: start, parameters from point_lio.yaml
@@ -136,7 +136,7 @@ Where the names are set:
 |---|---|---|
 | Go2 to preprocessor | `preprocessor` code | Fixed in the code |
 | Preprocessor to Point-LIO | `point_lio.yaml` | `lid_topic` and `imu_topic` |
-| Point-LIO to `accumulator` | `mapping.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
+| Point-LIO to `accumulator` | `stack.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
 
 `accumulator` only knows the short names `cloud` and `odom`. The launch file points them at
 Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world frame.
@@ -175,7 +175,7 @@ cross the Wi-Fi, as websocket messages to vCortex on the laptop. The whole map n
 
 ```bash
 # with vCortex on the laptop
-ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=... backend_host:=192.168.5.112
+ros2 launch go2_mapping_bringup stack.launch.py calibration_file:=... backend_host:=192.168.5.112
 ```
 
 Without `backend_host` the bridge does not start, and the map is only saved on Ctrl-C.

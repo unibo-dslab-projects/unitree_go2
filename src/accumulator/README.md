@@ -71,7 +71,7 @@ It must print nothing. If it prints something, stop it with `pkill -f <name>`.
 ### 3. Terminal 1: start the chain
 
 ```bash
-ros2 launch go2_mapping_bringup mapping.launch.py \
+ros2 launch go2_mapping_bringup stack.launch.py \
     calibration_file:=$HOME/Documents/Uni/thesis/calibration/2026-10-19_calibration_03.yaml \
     output_dir:=$HOME/Documents/Uni/thesis/maps
 ```
