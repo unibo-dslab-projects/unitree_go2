@@ -1,7 +1,7 @@
 #pragma once
 
-#include "map_builder/trajectory.hpp"
-#include "map_builder/voxel_map.hpp"
+#include "accumulator/trajectory.hpp"
+#include "accumulator/voxel_map.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -9,21 +9,21 @@
 #include <optional>
 #include <string>
 
+#include <accumulator_msgs/msg/map_delta.hpp>
+#include <accumulator_msgs/srv/get_map.hpp>
 #include <builtin_interfaces/msg/time.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
-#include <go2_mapping_msgs/msg/map_delta.hpp>
-#include <go2_mapping_msgs/srv/get_map.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
-namespace map_builder {
+namespace accumulator {
     // collect Point-LIO's scans into a voxel map and its odometry into a trajectory
     // offering the map live as deltas, snapshots and on disk.
-    class MapBuilderNode : public rclcpp::Node {
+    class AccumulatorNode : public rclcpp::Node {
     public:
-        MapBuilderNode();
+        AccumulatorNode();
 
         // saves the map if save_on_exit is set; main calls it after spin returns on Ctrl-C,
         // so a run stopped by hand is never lost
@@ -37,8 +37,8 @@ namespace map_builder {
         void publish_full_map();
         void check_single_instance();
         void on_get_map(
-            const std::shared_ptr<go2_mapping_msgs::srv::GetMap::Request> &request,
-            std::shared_ptr<go2_mapping_msgs::srv::GetMap::Response> &response);
+            const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
+            std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response);
         void on_save(
             const std::shared_ptr<std_srvs::srv::Trigger::Request> &request,
             std::shared_ptr<std_srvs::srv::Trigger::Response> &response);
@@ -61,10 +61,10 @@ namespace map_builder {
 
         rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
-        rclcpp::Publisher<go2_mapping_msgs::msg::MapDelta>::SharedPtr delta_pub_;
+        rclcpp::Publisher<accumulator_msgs::msg::MapDelta>::SharedPtr delta_pub_;
         rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;
         rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
-        rclcpp::Service<go2_mapping_msgs::srv::GetMap>::SharedPtr get_map_srv_;
+        rclcpp::Service<accumulator_msgs::srv::GetMap>::SharedPtr get_map_srv_;
         rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr save_srv_;
         rclcpp::TimerBase::SharedPtr delta_timer_;
         rclcpp::TimerBase::SharedPtr pose_timer_;

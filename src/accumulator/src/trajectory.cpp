@@ -1,8 +1,8 @@
-#include "map_builder/trajectory.hpp"
+#include "accumulator/trajectory.hpp"
 
 #include <iomanip>
 
-namespace map_builder {
+namespace accumulator {
     namespace {
         constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
     }  // namespace
@@ -30,4 +30,4 @@ namespace map_builder {
                 << pose.z << " " << pose.qx << " " << pose.qy << " " << pose.qz << " " << pose.qw << "\n";
         }
     }
-}  // namespace map_builder
+}  // namespace accumulator

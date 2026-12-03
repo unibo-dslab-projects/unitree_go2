@@ -60,7 +60,7 @@ Intensity, ring and time of each point, and the stamp of the cloud, pass through
 
 ## Quick start
 
-With the whole mapping chain (preprocessor, Point-LIO, map builder):
+With the whole mapping chain (preprocessor, Point-LIO, accumulator):
 
 ```bash
 ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=$HOME/calibration/current.yaml

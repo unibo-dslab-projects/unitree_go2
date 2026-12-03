@@ -4,7 +4,7 @@
 #include <ostream>
 #include <vector>
 
-namespace map_builder {
+namespace accumulator {
     struct Pose {
         std::int64_t stamp_ns = 0;
         double x = 0.0;
@@ -25,4 +25,4 @@ namespace map_builder {
     private:
         std::vector<Pose> poses_;
     };
-}  // namespace map_builder
+}  // namespace accumulator

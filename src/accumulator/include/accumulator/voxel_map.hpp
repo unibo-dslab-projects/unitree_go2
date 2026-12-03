@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace map_builder {
+namespace accumulator {
 
     // a point from Point-LIO, or a cube of the map (then x, y, z, intensity are the mean of its points)
     struct Point {
@@ -64,4 +64,4 @@ namespace map_builder {
         // keys, not points: the delta must carry the mean at send time, not at insert time
         std::vector<VoxelKey> pending_;
     };
-}  // namespace map_builder
+}  // namespace accumulator

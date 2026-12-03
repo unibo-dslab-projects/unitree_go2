@@ -7,7 +7,7 @@
 # frame_id = map frame (camera_init)
 std_msgs/Header header
 
-# Random number drawn when map_builder starts. A new value means a new map.
+# Random number drawn when accumulator starts. A new value means a new map.
 # seq starts over with each new run_id, so a different run_id means "throw away your map".
 uint32 run_id
 

@@ -13,7 +13,7 @@ tmux new -s map
 | Script | Does | Writes |
 |---|---|---|
 | `calibration.sh` | runs [calibration](../../src/calibration/README.md) live, records its raw data | `~/calibration/<date>_calibration_NN.yaml`, the link `~/calibration/current.yaml`, the bag `~/bags/<date>_calibration_NN` |
-| `map.sh [--bag]` | runs `mapping.launch.py` (preprocessor, Point-LIO, map_builder) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
+| `map.sh [--bag]` | runs `mapping.launch.py` (preprocessor, Point-LIO, accumulator) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
 | `common.sh` | (sourced) the shared checks | |
 
 The two run one after the other and share one file: `current.yaml`. Calibrate at the spot where the
@@ -58,7 +58,7 @@ It takes no arguments.
    for the first 10 s: launch takes about 3 s, then Point-LIO measures gravity and builds its first
    map from the next seconds.
 3. Prints GO. Walk. To stop: keep still 2 s, then press Ctrl-C once and wait for the summary.
-4. map_builder saves the map on the way out. The script prints the folder, the number of points,
+4. accumulator saves the map on the way out. The script prints the folder, the number of points,
    how far from the start the path ends (the drift, for a walk that ends on its start mark) and the
    command to copy the folder to the laptop.
 

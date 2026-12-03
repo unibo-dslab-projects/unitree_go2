@@ -1,7 +1,7 @@
 // offline check of VoxelMap on a PCD file no ROS:
-//  ros2 run map_builder voxel_count replays/<name> 0.05
+//  ros2 run accumulator voxel_count replays/<name> 0.05
 
-#include "map_builder/voxel_map.hpp"
+#include "accumulator/voxel_map.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,13 +25,13 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    std::vector<map_builder::Point> points;
+    std::vector<accumulator::Point> points;
     points.reserve(cloud.size());
     for (const auto &point : cloud.points) {
-        points.emplace_back(map_builder::Point{point.x, point.y, point.z, point.intensity});
+        points.emplace_back(accumulator::Point{point.x, point.y, point.z, point.intensity});
     }
 
-    map_builder::VoxelMap map(std::stod(argv[2]));
+    accumulator::VoxelMap map(std::stod(argv[2]));
     const std::size_t first = map.insert(points, 0);
     const std::size_t second = map.insert(points, 1);
     std::fprintf(stdout, "Inserted %zu points, voxels: %zu, second inserted: %zu\n", points.size(), first, second);

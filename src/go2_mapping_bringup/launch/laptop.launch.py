@@ -1,7 +1,7 @@
 """Laptop side of the mapping chain, next to mapping.launch.py on the robot.
 
-ros2 launch go2_mapping_bringup laptop.launch.py map_builder_host:=laptop
-Starts map_builder here when map_builder_host is laptop (Point-LIO on the
+ros2 launch go2_mapping_bringup laptop.launch.py accumulator_host:=laptop
+Starts accumulator here when accumulator_host is laptop (Point-LIO on the
 robot, the map built over Wi-Fi). With robot it starts nothing yet; the viewer
 bridge will go here later.
 """
@@ -20,12 +20,12 @@ def generate_launch_description():
     share = get_package_share_directory('go2_mapping_bringup')
 
     return LaunchDescription([
-        # Must be the same value on both machines, or two map_builders run
+        # Must be the same value on both machines, or two accumulators run
         # (the second one stops itself) or none does.
         DeclareLaunchArgument(
-            'map_builder_host',
+            'accumulator_host',
             default_value='robot',
-            description='laptop: map_builder runs here; robot: mapping.launch.py runs it'),
+            description='laptop: accumulator runs here; robot: mapping.launch.py runs it'),
 
         # Same middleware as the robot: CycloneDDS and Fast-RTPS do not talk
         # to each other. A value already set in the shell is kept.
@@ -34,6 +34,6 @@ def generate_launch_description():
             EnvironmentVariable('RMW_IMPLEMENTATION', default_value='rmw_cyclonedds_cpp')),
 
         IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(os.path.join(share, 'launch', 'map_builder.launch.py')),
-            condition=LaunchConfigurationEquals('map_builder_host', 'laptop')),
+            PythonLaunchDescriptionSource(os.path.join(share, 'launch', 'accumulator.launch.py')),
+            condition=LaunchConfigurationEquals('accumulator_host', 'laptop')),
     ])

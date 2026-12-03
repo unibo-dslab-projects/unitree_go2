@@ -14,20 +14,20 @@ The packages that turn the Go2's lidar into a map, and the topics between them.
       calib[(calibration.yaml)] -.-> pre
       pre -->|"/preprocessor/cloud"| lio[Point-LIO]
       pre -->|"/preprocessor/imu"| lio
-      lio -->|"/cloud_registered"| mb[map_builder]
+      lio -->|"/cloud_registered"| mb[accumulator]
       lio -->|"/aft_mapped_to_init"| mb
       mb --> pcd[(map.pcd)]
       mb --> tum[(trajectory.tum)]
 
 ## Saving a map
 
-`map_builder` keeps every scan in memory and writes the files only when the session ends.
+`accumulator` keeps every scan in memory and writes the files only when the session ends.
 
 .mermaid
     sequenceDiagram
       participant P as preprocessor
       participant L as Point-LIO
-      participant M as map_builder
+      participant M as accumulator
       P->>L: /preprocessor/cloud, /preprocessor/imu
       L->>M: /cloud_registered (each scan)
       L->>M: /aft_mapped_to_init (pose)

@@ -148,7 +148,7 @@ point_lio:
     pcd_save:
       # true: on shutdown, writes every registered scan to PCD/scans.pcd inside
       # the point_lio_unilidar source folder, overwriting the last run. Off:
-      # map_builder saves the map of each run in its own folder.
+      # accumulator saves the map of each run in its own folder.
       pcd_save_en: false
       # -1: one single file at shutdown. N > 0: write a new PCD file every
       # N scans (keeps RAM low on long runs).
