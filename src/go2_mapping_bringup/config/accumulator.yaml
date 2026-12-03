@@ -1,5 +1,5 @@
 # Parameters of accumulator. The top key must match the node name set in
-# accumulator.launch.py (accumulator): a different name makes ROS ignore the
+# mapping.launch.py (accumulator): a different name makes ROS ignore the
 # whole file without an error. output_dir is set by the launch file (it needs
 # the home folder of the machine that runs the node).
 accumulator:

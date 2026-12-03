@@ -179,7 +179,6 @@ the whole map.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `N publishers detected on topic /accumulator/delta: another accumulator is running`, then the node stops | an accumulator from an earlier run is still alive | `pgrep -af accumulator`, stop it, start again |
 | `save` answers `map is empty` | no scan arrived | is Point-LIO running? `ros2 topic hz /cloud_registered` while the bag plays |
 | terminal 2 prints nothing | the bag is not playing, or the terminals use different `ROS_DOMAIN_ID` / RMW | check the exports in all terminals |
 | `Frame ID mismatch: expected camera_init, got ...` | something else publishes on `/cloud_registered` | find it with `ros2 topic info -v /cloud_registered` |

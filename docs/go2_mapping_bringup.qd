@@ -5,8 +5,8 @@
 `go2_mapping_bringup` starts the mapping chain. It has no code: only launch files that start the
 nodes, and config files that hold their settings.
 
-**What.** A ROS 2 package with three launch files and three config files. One command starts
-`preprocessor`, Point-LIO and `accumulator`, gives each its settings, and connects them with
+**What.** A ROS 2 package with one launch file and three config files. One command starts
+`preprocessor`, Point-LIO, `accumulator` and `vcortex_bridge`, gives each its settings, and connects them with
 the right topic names.
 
 **Why.** The chain has three programs from three places, and they only work together if the details
@@ -15,7 +15,7 @@ match:
 - each one needs its own settings file, and a wrong node name makes ROS ignore the file without an error;
 - Point-LIO reads the preprocessor's topics, and `accumulator` reads Point-LIO's topics;
 - the calibration file must reach the preprocessor, or the map comes out tilted;
-- the robot and the laptop must use the same DDS (the layer ROS uses to send messages), or they do not see each other.
+- every node must use the same DDS as the robot (the layer ROS uses to send messages), or it does not see the robot's topics.
 
 This package fixes all of these in one place, so nobody types them by hand.
 
@@ -29,19 +29,18 @@ This package fixes all of these in one place, so nobody types them by hand.
       bring -->|starts| pre[preprocessor]
       bring -->|starts| lio[Point-LIO]
       bring -->|starts| mb[accumulator]
+      bring -.->|"starts, if backend_host"| vb[vcortex_bridge]
       cal[(calibration.yaml)] -->|"calibration_file"| bring
       cfg[(config folder)] --> bring
 
-The package does not run anything itself. It tells ROS what to start. The three nodes it starts have
+The package does not run anything itself. It tells ROS what to start. Two of the nodes it starts have
 their own pages: [preprocessor](./preprocessor.qd) and [accumulator](./accumulator.qd).
 
 ## What is inside
 
 | File | Does |
 |---|---|
-| `launch/mapping.launch.py` | The main one. Starts the preprocessor and Point-LIO, and `accumulator` when it runs on the robot |
-| `launch/accumulator.launch.py` | Starts `accumulator` alone. Included by the other two, not run by hand |
-| `launch/laptop.launch.py` | The laptop side. Starts `accumulator` there when you want it there |
+| `launch/mapping.launch.py` | Starts the preprocessor, Point-LIO, `accumulator`, and `vcortex_bridge` when `backend_host` is set |
 | `config/preprocessor.yaml` | The robot box of `preprocessor` |
 | `config/point_lio.yaml` | All settings of Point-LIO |
 | `config/accumulator.yaml` | Voxel size and publish rates of `accumulator` |
@@ -74,27 +73,21 @@ and not the clock, so there is no `use_sim_time` switch (Foxy's bag player has n
 
 ### Who starts whom
 
-`mapping.launch.py` is a list of actions. ROS runs them in order. The last one includes another
-launch file, but only when a condition is true.
+`mapping.launch.py` is a list of actions. ROS runs them in order. The last one has a condition.
 
 .mermaid
     flowchart TB
       subgraph M["mapping.launch.py"]
-        a1["1 declare calibration_file"]
-        a2["2 declare accumulator_host"]
-        a3["3 set RMW_IMPLEMENTATION"]
-        a4["4 Node preprocessor"]
-        a5["5 Node point_lio"]
-        a6["6 include accumulator.launch.py, if host is robot"]
+        a1["1 declare calibration_file, output_dir, backend_host, ingest_token"]
+        a2["2 set RMW_IMPLEMENTATION"]
+        a3["3 Node preprocessor"]
+        a4["4 Node point_lio"]
+        a5["5 Node accumulator"]
+        a6["6 Node vcortex_bridge, if backend_host is not empty"]
       end
       a1 --> a2 --> a3 --> a4 --> a5 --> a6
-      a6 -.-> B["accumulator.launch.py"]
-      L["laptop.launch.py"] -.->|"if host is laptop"| B
-      B --> N["Node accumulator"]
 
-Both `mapping.launch.py` and `laptop.launch.py` include `accumulator.launch.py`. One of them has the
-condition true, the other false, so `accumulator` starts exactly once. Step 3 is explained in
-[Which DDS](#which-dds).
+Step 2 is explained in [Which DDS](#which-dds).
 
 ### What happens at start-up
 
@@ -105,16 +98,18 @@ condition true, the other false, so `accumulator` starts exactly once. Step 3 is
       participant P as preprocessor
       participant O as point_lio
       participant B as accumulator
+      participant V as vcortex_bridge
       U->>L: mapping.launch.py calibration_file:=...
       L->>L: set RMW_IMPLEMENTATION if the shell has none
       L->>P: start, parameters from preprocessor.yaml then the calibration file
       L->>O: start, parameters from point_lio.yaml
       L->>B: start, parameters from accumulator.yaml and output_dir
+      L->>V: start if backend_host is set, voxel_size from accumulator.yaml
       P-->>P: log the calibration
       O-->>O: wait for init_map_size points, robot still
       B-->>B: wait for the first scan and pose
 
-The three nodes start together, not one after the other. Nothing waits for the previous node to be
+The nodes start together, not one after the other. Nothing waits for the previous node to be
 ready. This is fine because a node that has no input yet just waits.
 
 Point-LIO needs about 3 s to start, then it takes gravity and its first map from the next seconds.
@@ -131,7 +126,8 @@ The launch files do not carry data. They only set the names so that the nodes fi
       pre -->|"/preprocessor/imu"| lio
       lio -->|"/cloud_registered"| mb[accumulator]
       lio -->|"/aft_mapped_to_init"| mb
-      mb -->|"accumulator/delta, pose"| viewer["viewer, later"]
+      mb -->|"accumulator/delta, pose, get_map"| vb[vcortex_bridge]
+      vb -->|"websocket, port 9002"| vc["vCortex, on the laptop"]
       mb -.->|"Ctrl-C"| files[("map.pcd and trajectory.tum")]
 
 Where the names are set:
@@ -140,7 +136,7 @@ Where the names are set:
 |---|---|---|
 | Go2 to preprocessor | `preprocessor` code | Fixed in the code |
 | Preprocessor to Point-LIO | `point_lio.yaml` | `lid_topic` and `imu_topic` |
-| Point-LIO to `accumulator` | `accumulator.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
+| Point-LIO to `accumulator` | `mapping.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
 
 `accumulator` only knows the short names `cloud` and `odom`. The launch file points them at
 Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world frame.
@@ -160,6 +156,7 @@ Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world 
       c3 --> lio[point_lio]
       c4 --> mb[accumulator]
       arg["output_dir argument"] --> mb
+      c4 -->|"voxel_size"| vb[vcortex_bridge]
 
 Each file starts with a key: the **node name**. ROS gives the file to the node with that name and
 ignores it for all others. If the key and the name differ, ROS says nothing and the node runs with its
@@ -171,36 +168,25 @@ For the preprocessor two files are given. The second wins when both set a value.
 `output_dir` is not in `accumulator.yaml`. The launch file sets it, because `~` must mean the home
 folder of the machine that runs the node, and that is only known at launch time.
 
-### Robot or laptop
+### Robot and laptop
 
-By default everything runs on the robot. You can move `accumulator` to the laptop. Point-LIO then
-sends its scans over Wi-Fi.
-
-.mermaid
-    flowchart TB
-      s{"accumulator_host"}
-      s -->|"robot, the default"| r["robot: mapping.launch.py starts all three nodes"]
-      s -->|"laptop"| l1["robot: mapping.launch.py starts preprocessor and Point-LIO"]
-      s -->|"laptop"| l2["laptop: laptop.launch.py starts accumulator"]
+Every node runs on the robot. `vcortex_bridge` sits next to `accumulator`, so only the small deltas
+cross the Wi-Fi, as websocket messages to vCortex on the laptop. The whole map never does.
 
 ```bash
-# on the robot
-ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=... accumulator_host:=laptop
-# on the laptop
-ros2 launch go2_mapping_bringup laptop.launch.py accumulator_host:=laptop
+# with vCortex on the laptop
+ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=... backend_host:=192.168.5.112
 ```
 
-The value must be **the same on both machines**. Two commands that say `robot` and `laptop` would
-start two `accumulator`s (the second stops itself) or none. On the laptop with `robot`, the launch
-starts nothing.
+Without `backend_host` the bridge does not start, and the map is only saved on Ctrl-C.
 
 ### Which DDS
 
 DDS is the layer under ROS that sends the messages. Foxy uses Fast-RTPS by default. The robot uses
-CycloneDDS. Two machines with different DDS do not talk to each other. Point-LIO also hangs on
+CycloneDDS. Nodes with different DDS do not see each other. Point-LIO also hangs on
 Ctrl-C with Fast-RTPS.
 
-Both launch files therefore set `RMW_IMPLEMENTATION` to `rmw_cyclonedds_cpp`, but only if the shell has
+The launch file therefore sets `RMW_IMPLEMENTATION` to `rmw_cyclonedds_cpp`, but only if the shell has
 no value yet. A value you set yourself is kept.
 
 ### What happens on Ctrl-C
@@ -227,13 +213,12 @@ comes after the map is saved and does not cost data.
 
 ### Launch arguments
 
-| Argument | Default | In | Meaning |
-|---|---|---|---|
-| `calibration_file` | none, required | `mapping.launch.py` | Absolute path of the `calibration` output |
-| `accumulator_host` | `robot` | `mapping.launch.py`, `laptop.launch.py` | Which machine runs `accumulator`. Same on both |
-| `output_dir` | `~/maps` | `accumulator.launch.py` | Folder where each run gets its sub-folder |
-
-`output_dir` is declared in `accumulator.launch.py`. Passed to `mapping.launch.py` it reaches it.
+| Argument | Default | Meaning |
+|---|---|---|
+| `calibration_file` | none, required | Absolute path of the `calibration` output |
+| `output_dir` | `~/maps` | Folder where each run gets its sub-folder |
+| `backend_host` | empty | Address of the laptop running vCortex. Empty: no `vcortex_bridge` |
+| `ingest_token` | `$VCORTEX_INGEST_TOKEN`, else empty | Same value as `VCORTEX_INGEST_TOKEN` on the laptop |
 
 ### point_lio.yaml
 
@@ -287,10 +272,6 @@ file has no logic worth a unit test, and the full run is tried by `map.sh` on a 
 
 - **No test for the launch files.** A typo in a node name or a topic is found only by running the
   chain. The last full run was on the laptop with a bag (`2026-10-19_line_01`), not on the robot.
-- **`accumulator_host` must match by hand.** Nothing checks that the two machines have the same value.
-  `accumulator` stops a second copy of itself, but a wrong pair that starts none is not noticed.
 - **The robot box is still CMU's.** See [preprocessor](./preprocessor.qd).
 - **The `RMW_IMPLEMENTATION` default hides a mismatch.** A shell with `rmw_fastrtps_cpp` already set is
-  kept, and the two machines then do not see each other, with no error.
-- **`laptop.launch.py` starts nothing with `robot`.** It is there for the viewer bridge, which is not
-  written yet.
+  kept, and the nodes then do not see the robot's topics, with no error.

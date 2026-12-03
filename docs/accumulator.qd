@@ -14,7 +14,7 @@ come, the points would pile up and the file would be huge. Point-LIO also does n
 default. `accumulator` folds the repeats into one mean point per cube and counts how many scans saw
 each cube, so a walk ends with two small files that the rest of the thesis can use.
 
-**When.** Every time you map. `mapping.launch.py` starts it, on the robot or on the laptop.
+**When.** Every time you map. `mapping.launch.py` starts it on the robot.
 
 ## Where it sits
 
@@ -111,21 +111,14 @@ All the parameters are read-only: a later `ros2 param set` fails with an error.
     sequenceDiagram
       participant R as ROS parameters
       participant N as AccumulatorNode
-      participant T as startup timer
-      participant D as DDS graph
       N->>R: declare voxel_size, three rates, output_dir, save_on_exit
       N->>N: a rate of 0 or less is an error, except full_map_rate_hz
       N->>N: draw run_id, a random number
       N->>N: 2 subscriptions, 3 publishers, 2 services, 2 timers
       N->>N: full_map_rate_hz above 0: also a publisher and a timer
       N->>N: log voxel size, rates, run_id and output_dir
-      T->>N: after 2 s, check_single_instance
-      N->>D: how many publishers on /accumulator/delta
-      D-->>N: 2 or more means another accumulator runs
-      N->>N: stop with a FATAL message
 
-The `run_id` tells a viewer that a new map has begun. The check after 2 s is there because two
-`accumulator`s on the same topics would send two different maps, and a viewer cannot tell them apart.
+The `run_id` tells a viewer that a new map has begun.
 
 ### A cloud message
 
@@ -283,7 +276,7 @@ exit is logged and does not crash the node.
 | File | Does |
 |---|---|
 | `main` | Starts the node, spins, then calls `save_at_exit` |
-| `node` | The two callbacks, the timers, the services, the single-instance check |
+| `node` | The two callbacks, the timers, the services |
 | `cloud_msg` | `PointCloud2` message to a list of `Point` and back |
 | `voxel_map` | `Point`, `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `insert`, `take_changed_voxels`, `all` |
 | `trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
@@ -365,7 +358,6 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `another accumulator is running`, then the node stops | An old `accumulator` is still alive | `pgrep -af accumulator`, stop it, start again |
 | `save` answers `map is empty` | No scan arrived | Check `ros2 topic hz /cloud_registered` |
 | `Frame ID mismatch: expected camera_init` | Something else publishes on `/cloud_registered` | `ros2 topic info -v /cloud_registered` |
 
@@ -382,5 +374,3 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 - **A save is lost if the node is killed.** The map is only in memory. `save_on_exit` works on
   Ctrl-C. A crash or `kill -9` loses the run, unless `save` was called before.
 - **A scan with another frame is dropped with a warning only.** The warning comes at most every 2 s.
-- **Two nodes starting together.** The check counts publishers after 2 s. From reading the code, not
-  from a test, two nodes that start together could both see two and both stop.

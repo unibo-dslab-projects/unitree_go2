@@ -14,7 +14,6 @@ namespace accumulator {
         constexpr int kInputQueueSize = 100;
         constexpr int kDeltaQueueSize = 25;
         constexpr int kLogPeriodMs = 2'000;
-        constexpr std::chrono::seconds kStartupCheckDelay{2};
 
         rcl_interfaces::msg::ParameterDescriptor read_only()
         {
@@ -85,7 +84,6 @@ namespace accumulator {
             map_timer_ = create_wall_timer(period_of(full_map_rate_hz), [this]() { publish_full_map(); });
         }
 
-        startup_timer_ = create_wall_timer(kStartupCheckDelay, [this]() { check_single_instance(); });
         RCLCPP_INFO(
             get_logger(), "voxel size %.3f m, delta %.1f Hz, pose %.1f Hz, full map %.1f Hz, run_id %u, output_dir %s",
             map_.voxel_size(), delta_rate_hz, pose_rate_hz, full_map_rate_hz, run_id_, output_dir_.c_str());
@@ -183,20 +181,6 @@ namespace accumulator {
         header.stamp = newest_stamp_;
         header.frame_id = frame_id_;
         cloud_pub_->publish(to_message(map_.all(), header));
-    }
-
-    void AccumulatorNode::check_single_instance()
-    {
-        startup_timer_->cancel();  // run once
-
-        // the count includes this node own's publisher
-        const std::size_t pubs = count_publishers(delta_pub_->get_topic_name());
-        if (pubs > 1) {
-            RCLCPP_FATAL(
-                get_logger(), "%zu publishers detected on topic %s: another accumulator is running", pubs,
-                delta_pub_->get_topic_name());
-            rclcpp::shutdown();
-        }
     }
 
     void AccumulatorNode::on_get_map(
