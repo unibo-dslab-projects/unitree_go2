@@ -1,4 +1,4 @@
-// Unit tests for to_parameter_file() and describe(): the layout go2_preprocessor and the ROS 2
+// Unit tests for to_parameter_file() and describe(): the layout preprocessor and the ROS 2
 // parameter parser expect, and a readable PASS / FAIL per check.
 #include "calibration/report.hpp"
 
@@ -55,9 +55,9 @@ Calibration example()
 
 TEST(ToParameterFile, WritesEveryParameterUnderTheNode)
 {
-    const std::string text = to_parameter_file(example(), "go2_preprocessor", "a live run", kCreated);
+    const std::string text = to_parameter_file(example(), "preprocessor", "a live run", kCreated);
 
-    EXPECT_TRUE(contains(text, "go2_preprocessor:\n  ros__parameters:\n    lidar_to_body:\n"));
+    EXPECT_TRUE(contains(text, "preprocessor:\n  ros__parameters:\n    lidar_to_body:\n"));
     EXPECT_TRUE(contains(text, "      translation: [0.282000, 0.000000, 0.000000]\n"));
     EXPECT_TRUE(contains(text, "      accel_scale: 1.041401\n"));
     EXPECT_TRUE(contains(text, "    range_offset: 0.1280\n"));
@@ -67,7 +67,7 @@ TEST(ToParameterFile, WritesEveryParameterUnderTheNode)
 // must not mix integers and doubles.
 TEST(ToParameterFile, WritesRotationsRowMajorAsDoubles)
 {
-    const std::string text = to_parameter_file(example(), "go2_preprocessor", "a live run", kCreated);
+    const std::string text = to_parameter_file(example(), "preprocessor", "a live run", kCreated);
 
     EXPECT_TRUE(contains(
         text, "      rotation: [0.000000000, -1.000000000, 0.000000000, 1.000000000, 0.000000000, 0.000000000, "
@@ -77,7 +77,7 @@ TEST(ToParameterFile, WritesRotationsRowMajorAsDoubles)
 // A bias of 1e-5 must not come out as "1e-05", which the parser would read as a string.
 TEST(ToParameterFile, WritesSmallValuesWithoutExponent)
 {
-    const std::string text = to_parameter_file(example(), "go2_preprocessor", "a live run", kCreated);
+    const std::string text = to_parameter_file(example(), "preprocessor", "a live run", kCreated);
 
     EXPECT_TRUE(contains(
         text,
@@ -86,15 +86,15 @@ TEST(ToParameterFile, WritesSmallValuesWithoutExponent)
 
 TEST(ToParameterFile, EveryLineBeforeTheNodeIsAComment)
 {
-    const std::string text = to_parameter_file(example(), "go2_preprocessor", "bags/calibration_01", kCreated);
+    const std::string text = to_parameter_file(example(), "preprocessor", "bags/calibration_01", kCreated);
     EXPECT_TRUE(contains(text, "# from bags/calibration_01.\n"));
 
     std::istringstream lines(text);
     std::string line;
-    while (std::getline(lines, line) && line != "go2_preprocessor:") {
+    while (std::getline(lines, line) && line != "preprocessor:") {
         EXPECT_EQ(line.rfind('#', 0), 0U) << line;
     }
-    EXPECT_EQ(line, "go2_preprocessor:");
+    EXPECT_EQ(line, "preprocessor:");
 }
 
 TEST(Describe, MarksEveryCheckPassOrFail)

@@ -6,7 +6,7 @@
 nodes, and config files that hold their settings.
 
 **What.** A ROS 2 package with three launch files and three config files. One command starts
-`go2_preprocessor`, Point-LIO and `map_builder`, gives each its settings, and connects them with
+`preprocessor`, Point-LIO and `map_builder`, gives each its settings, and connects them with
 the right topic names.
 
 **Why.** The chain has three programs from three places, and they only work together if the details
@@ -26,14 +26,14 @@ This package fixes all of these in one place, so nobody types them by hand.
 .mermaid
     flowchart TB
       map["tools/mapping/map.sh"] -->|"ros2 launch"| bring[go2_mapping_bringup]
-      bring -->|starts| pre[go2_preprocessor]
+      bring -->|starts| pre[preprocessor]
       bring -->|starts| lio[Point-LIO]
       bring -->|starts| mb[map_builder]
       cal[(calibration.yaml)] -->|"calibration_file"| bring
       cfg[(config folder)] --> bring
 
 The package does not run anything itself. It tells ROS what to start. The three nodes it starts have
-their own pages: [go2_preprocessor](./go2_preprocessor.qd) and [map_builder](./map_builder.qd).
+their own pages: [preprocessor](./preprocessor.qd) and [map_builder](./map_builder.qd).
 
 ## What is inside
 
@@ -42,7 +42,7 @@ their own pages: [go2_preprocessor](./go2_preprocessor.qd) and [map_builder](./m
 | `launch/mapping.launch.py` | The main one. Starts the preprocessor and Point-LIO, and `map_builder` when it runs on the robot |
 | `launch/map_builder.launch.py` | Starts `map_builder` alone. Included by the other two, not run by hand |
 | `launch/laptop.launch.py` | The laptop side. Starts `map_builder` there when you want it there |
-| `config/preprocessor.yaml` | The robot box of `go2_preprocessor` |
+| `config/preprocessor.yaml` | The robot box of `preprocessor` |
 | `config/point_lio.yaml` | All settings of Point-LIO |
 | `config/map_builder.yaml` | Voxel size and publish rates of `map_builder` |
 | `CMakeLists.txt` | Installs `launch/` and `config/` so ROS can find them |
@@ -64,8 +64,8 @@ ros2 launch go2_mapping_bringup mapping.launch.py \
     calibration_file:=$HOME/calibration/current.yaml
 ```
 
-`calibration_file` has no default. This is on purpose: without it the preprocessor would use CMU's
-mount values, and the map would come out tilted. Launch stops at once if you forget it.
+`calibration_file` has no default. This is on purpose: the preprocessor has no default for the
+measured values and stops at start-up without them. Launch stops at once if you forget it.
 
 The same command works live and with `ros2 bag play`. All nodes use the stamps inside the messages
 and not the clock, so there is no `use_sim_time` switch (Foxy's bag player has no `--clock`).
@@ -83,7 +83,7 @@ launch file, but only when a condition is true.
         a1["1 declare calibration_file"]
         a2["2 declare map_builder_host"]
         a3["3 set RMW_IMPLEMENTATION"]
-        a4["4 Node go2_preprocessor"]
+        a4["4 Node preprocessor"]
         a5["5 Node point_lio"]
         a6["6 include map_builder.launch.py, if host is robot"]
       end
@@ -102,7 +102,7 @@ condition true, the other false, so `map_builder` starts exactly once. Step 3 is
     sequenceDiagram
       participant U as you or map.sh
       participant L as ros2 launch
-      participant P as go2_preprocessor
+      participant P as preprocessor
       participant O as point_lio
       participant B as map_builder
       U->>L: mapping.launch.py calibration_file:=...
@@ -126,9 +126,9 @@ The launch files do not carry data. They only set the names so that the nodes fi
 
 .mermaid
     flowchart TB
-      robot["Go2: /utlidar/cloud and /sportmodestate"] --> pre[go2_preprocessor]
-      pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
-      pre -->|"/utlidar/transformed_imu"| lio
+      robot["Go2: /utlidar/cloud and /sportmodestate"] --> pre[preprocessor]
+      pre -->|"/preprocessor/cloud"| lio[Point-LIO]
+      pre -->|"/preprocessor/imu"| lio
       lio -->|"/cloud_registered"| mb[map_builder]
       lio -->|"/aft_mapped_to_init"| mb
       mb -->|"map_builder/delta, pose"| viewer["viewer, later"]
@@ -138,7 +138,7 @@ Where the names are set:
 
 | Connection | Set in | How |
 |---|---|---|
-| Go2 to preprocessor | `go2_preprocessor` code | Fixed in the code |
+| Go2 to preprocessor | `preprocessor` code | Fixed in the code |
 | Preprocessor to Point-LIO | `point_lio.yaml` | `lid_topic` and `imu_topic` |
 | Point-LIO to `map_builder` | `map_builder.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
 
@@ -150,12 +150,12 @@ Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world 
 .mermaid
     flowchart LR
       subgraph files["config files"]
-        c1["preprocessor.yaml: key go2_preprocessor"]
-        c2["calibration yaml: key go2_preprocessor"]
+        c1["preprocessor.yaml: key preprocessor"]
+        c2["calibration yaml: key preprocessor"]
         c3["point_lio.yaml: key point_lio"]
         c4["map_builder.yaml: key map_builder"]
       end
-      c1 --> pre[go2_preprocessor]
+      c1 --> pre[preprocessor]
       c2 -->|"overrides"| pre
       c3 --> lio[point_lio]
       c4 --> mb[map_builder]
@@ -163,7 +163,7 @@ Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world 
 
 Each file starts with a key: the **node name**. ROS gives the file to the node with that name and
 ignores it for all others. If the key and the name differ, ROS says nothing and the node runs with its
-defaults. This is why the launch file comments say "the node name must stay `go2_preprocessor`".
+defaults. This is why the launch file comments say "the node name must stay `preprocessor`".
 
 For the preprocessor two files are given. The second wins when both set a value. The robot box is in
 `preprocessor.yaml` and the measured numbers are in the calibration file, so they never clash.
@@ -209,7 +209,7 @@ no value yet. A value you set yourself is kept.
     sequenceDiagram
       participant U as you
       participant L as ros2 launch
-      participant P as go2_preprocessor
+      participant P as preprocessor
       participant O as point_lio
       participant B as map_builder
       U->>L: Ctrl-C
@@ -267,7 +267,7 @@ Calling the save service and then stopping gives two folders, `<time>` and `<tim
 
 ### preprocessor.yaml
 
-Only the `robot_box`. See [go2_preprocessor](./go2_preprocessor.qd) for what the box does.
+Only the `robot_box`. See [preprocessor](./preprocessor.qd) for what the box does.
 
 ## Build and test
 
@@ -289,7 +289,7 @@ file has no logic worth a unit test, and the full run is tried by `map.sh` on a 
   chain. The last full run was on the laptop with a bag (`2026-10-19_line_01`), not on the robot.
 - **`map_builder_host` must match by hand.** Nothing checks that the two machines have the same value.
   `map_builder` stops a second copy of itself, but a wrong pair that starts none is not noticed.
-- **The robot box is still CMU's.** See [go2_preprocessor](./go2_preprocessor.qd).
+- **The robot box is still CMU's.** See [preprocessor](./preprocessor.qd).
 - **The `RMW_IMPLEMENTATION` default hides a mismatch.** A shell with `rmw_fastrtps_cpp` already set is
   kept, and the two machines then do not see each other, with no error.
 - **`laptop.launch.py` starts nothing with `robot`.** It is there for the viewer bridge, which is not

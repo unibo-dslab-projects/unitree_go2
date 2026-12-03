@@ -42,7 +42,7 @@ namespace calibration {
         double stance_tilt_deg = 0.0;  // floor normal after lidar_to_body, against +z
         RangeOffset range;             // lidar range error, from the bending of the floor
 
-        // body IMU of /sportmodestate, robot still: the IMU go2_preprocessor gives Point-LIO. Its
+        // body IMU of /sportmodestate, robot still: the IMU preprocessor gives Point-LIO. Its
         // axes are the body axes, so it needs no rotation.
         VectorStats body_gyro_bias;  // rad/s
         VectorStats body_accel;      // m/s^2: gravity's reaction, plus the robot's stance tilt

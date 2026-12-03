@@ -19,7 +19,7 @@ namespace calibration {
             return Check{name, value, limit, false};
         }
 
-        // every point moved range_offset back towards the lidar, as go2_preprocessor does; a point
+        // every point moved range_offset back towards the lidar, as preprocessor does; a point
         // closer than the offset is dropped.
         std::vector<Eigen::Vector3d>
         without_range_offset(const std::vector<Eigen::Vector3d> &points, double range_offset)

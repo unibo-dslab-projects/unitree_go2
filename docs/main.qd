@@ -9,11 +9,11 @@ The packages that turn the Go2's lidar into a map, and the topics between them.
 
 .mermaid
     flowchart LR
-      cloud["/utlidar/cloud"] --> pre[go2_preprocessor]
+      cloud["/utlidar/cloud"] --> pre[preprocessor]
       state["/sportmodestate"] --> pre
       calib[(calibration.yaml)] -.-> pre
-      pre -->|"/utlidar/transformed_cloud"| lio[Point-LIO]
-      pre -->|"/utlidar/transformed_imu"| lio
+      pre -->|"/preprocessor/cloud"| lio[Point-LIO]
+      pre -->|"/preprocessor/imu"| lio
       lio -->|"/cloud_registered"| mb[map_builder]
       lio -->|"/aft_mapped_to_init"| mb
       mb --> pcd[(map.pcd)]
@@ -25,10 +25,10 @@ The packages that turn the Go2's lidar into a map, and the topics between them.
 
 .mermaid
     sequenceDiagram
-      participant P as go2_preprocessor
+      participant P as preprocessor
       participant L as Point-LIO
       participant M as map_builder
-      P->>L: /utlidar/transformed_cloud, /utlidar/transformed_imu
+      P->>L: /preprocessor/cloud, /preprocessor/imu
       L->>M: /cloud_registered (each scan)
       L->>M: /aft_mapped_to_init (pose)
       Note over M: Ctrl-C

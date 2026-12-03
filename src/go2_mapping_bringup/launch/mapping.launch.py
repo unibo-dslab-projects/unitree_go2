@@ -1,4 +1,4 @@
-"""Start the mapping chain: go2_preprocessor, Point-LIO on its output, then
+"""Start the mapping chain: preprocessor, Point-LIO on its output, then
 map_builder on Point-LIO's output.
 
 ros2 launch go2_mapping_bringup mapping.launch.py calibration_file:=/abs/path/calibration.yaml
@@ -25,8 +25,8 @@ def generate_launch_description():
     config = os.path.join(share, 'config')
 
     return LaunchDescription([
-        # No default on purpose: without it the preprocessor falls back to
-        # CMU's mount values and Point-LIO builds a tilted map.
+        # No default on purpose: the preprocessor needs the measured values
+        # and stops at start-up without them.
         DeclareLaunchArgument(
             'calibration_file',
             description='absolute path to the calibration output (calibration.yaml)'),
@@ -45,19 +45,19 @@ def generate_launch_description():
             'RMW_IMPLEMENTATION',
             EnvironmentVariable('RMW_IMPLEMENTATION', default_value='rmw_cyclonedds_cpp')),
 
-        # The node name must stay go2_preprocessor: both yaml files are keyed
+        # The node name must stay preprocessor: both yaml files are keyed
         # by it, and a different name makes ROS ignore them without an error.
         Node(
-            package='go2_preprocessor',
-            executable='go2_preprocessor',
-            name='go2_preprocessor',
+            package='preprocessor',
+            executable='preprocessor',
+            name='preprocessor',
             output='screen',
             parameters=[
                 os.path.join(config, 'preprocessor.yaml'),
                 LaunchConfiguration('calibration_file'),
             ]),
 
-        # Reads /utlidar/transformed_cloud and /utlidar/transformed_imu.
+        # Reads /preprocessor/cloud and /preprocessor/imu.
         # Publishes /cloud_registered (scans in the world frame camera_init)
         # and /aft_mapped_to_init (odometry).
         Node(

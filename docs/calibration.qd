@@ -4,7 +4,7 @@
 
 `calibration` measures how the lidar is mounted on the Unitree Go2, how far off the body IMU reads,
 and how much too long the lidar measures. It writes the result into a ROS 2 parameter file, and
-`go2_preprocessor` reads that file.
+`preprocessor` reads that file.
 
 **What.** One program (`ros2 run calibration calibration`). The robot stands still for 30 s while
 the program records its sensors. Nothing moves. Then it computes a few numbers:
@@ -38,7 +38,7 @@ older than 15 minutes.
       cal -->|"/calibration/phase"| bag[(bag)]
       cal --> yaml[(calibration.yaml)]
       bag -.->|"bag:=..."| cal
-      yaml --> pre[go2_preprocessor]
+      yaml --> pre[preprocessor]
       pre --> lio[Point-LIO]
       script["tools/mapping/calibration.sh"] -.->|runs and records| cal
 
@@ -59,7 +59,7 @@ All from the still robot.
 | `body_imu.gyro_bias` | What the body gyroscope shows when still | `/sportmodestate` | yes |
 | `body_imu.accel_scale` | `9.81` divided by what the still body accelerometer reads | `/sportmodestate` | yes |
 
-The lidar's own IMU (`/utlidar/imu`) is not read: `go2_preprocessor` gives Point-LIO the body IMU
+The lidar's own IMU (`/utlidar/imu`) is not read: `preprocessor` gives Point-LIO the body IMU
 only, and the lidar accelerometer is synthetic.
 
 ## Quick start
@@ -84,7 +84,7 @@ From a recorded bag (it must contain `/calibration/phase`):
 ros2 run calibration calibration --ros-args -p bag:=<bag folder> -p output:=<file>
 ```
 
-Use the result with `go2_preprocessor --ros-args --params-file calibration.yaml`.
+Use the result with `preprocessor --ros-args --params-file calibration.yaml`.
 
 ## How it works
 
@@ -325,7 +325,7 @@ the tilted normal comes out short. The two depend on each other, so `calibrate` 
 10 rounds:
 
 1. measure `o` against the current plane;
-2. shorten every floor point by `o` (as `go2_preprocessor` does), so the floor is flat again;
+2. shorten every floor point by `o` (as `preprocessor` does), so the floor is flat again;
 3. find the floor in those points: the **flat floor**.
 
 Synthetic test, `o` = 0.12 m, floor seen only ahead: without the rounds the plane tilts 0.99 deg
@@ -430,7 +430,7 @@ All are ROS parameters (`-p name:=value` or `--params-file`). The defaults suit 
 |---|---|---|
 | `bag` | empty | Empty: live run. A bag folder: calibrate from it |
 | `output` | `calibration.yaml` | The file written |
-| `node_name` | `go2_preprocessor` | The node the file is for (its top-level key) |
+| `node_name` | `preprocessor` | The node the file is for (its top-level key) |
 | `max_scans` | 100 | Matched scans kept for the lidar mount |
 | `still_s` | 30 | Live only: seconds of the still phase, 10 to 300 |
 | `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | Lidar cloud and its body-frame copy |
@@ -440,10 +440,10 @@ All are ROS parameters (`-p name:=value` or `--params-file`). The defaults suit 
 ## Output
 
 ```yaml
-# Go2 calibration for go2_preprocessor, written by calibration on <date>
+# Go2 calibration for preprocessor, written by calibration on <date>
 # from <bag or "a live run">.
 # ... the report and the checks, as comments ...
-go2_preprocessor:
+preprocessor:
   ros__parameters:
     lidar_to_body:
       rotation: [9 values, row-major]
@@ -510,7 +510,7 @@ one spot (A), the robot sat down and stood up in between; 03 on another spot (B)
 
 ## Known gaps
 
-- **`range_offset` may depend on the distance.** `go2_preprocessor` subtracts one constant from every
+- **`range_offset` may depend on the distance.** `preprocessor` subtracts one constant from every
   range. Over all floor points it reads 0.082 to 0.101 m. Over the floor within 1.6 m only, an
   earlier analysis gave 0.128 m. Check it against a wall at taped distances.
 - **The lidar mount is the firmware's value,** not an independent measurement. Floor against

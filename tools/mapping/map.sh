@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Maps live with the calibration from calibration.sh, made at most 15 minutes earlier at the same
-# start spot: go2_preprocessor, Point-LIO and map_builder run until Ctrl-C, then map_builder writes
+# start spot: preprocessor, Point-LIO and map_builder run until Ctrl-C, then map_builder writes
 # the map. Run on the robot computer, inside tmux.
 #
 #   tools/mapping/map.sh          map until Ctrl-C
