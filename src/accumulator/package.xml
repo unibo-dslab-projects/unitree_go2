@@ -10,7 +10,6 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <depend>builtin_interfaces</depend>
-  <depend>geometry_msgs</depend>
   <depend>accumulator_msgs</depend>
   <depend>libpcl-all-dev</depend>
   <depend>nav_msgs</depend>

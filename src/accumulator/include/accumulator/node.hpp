@@ -6,13 +6,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
-#include <optional>
 #include <string>
 
 #include <accumulator_msgs/msg/map_delta.hpp>
 #include <accumulator_msgs/srv/get_map.hpp>
 #include <builtin_interfaces/msg/time.hpp>
-#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -33,7 +31,6 @@ namespace accumulator {
         void on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message);
         void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message);
         void publish_delta();
-        void publish_pose();
         void publish_full_map();
         void on_get_map(
             const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
@@ -55,18 +52,14 @@ namespace accumulator {
         std::string frame_id_;
         std::int64_t first_stamp_ns_ = 0;
         builtin_interfaces::msg::Time newest_stamp_;
-        std::optional<geometry_msgs::msg::PoseStamped> latest_pose_;
-        bool pose_published_ = false;
 
         rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
         rclcpp::Publisher<accumulator_msgs::msg::MapDelta>::SharedPtr delta_pub_;
-        rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;
         rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
         rclcpp::Service<accumulator_msgs::srv::GetMap>::SharedPtr get_map_srv_;
         rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr save_srv_;
         rclcpp::TimerBase::SharedPtr delta_timer_;
-        rclcpp::TimerBase::SharedPtr pose_timer_;
         rclcpp::TimerBase::SharedPtr map_timer_;
     };
 }

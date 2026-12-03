@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.5)
 project(accumulator)
 
-# C++17: std::filesystem, std::optional, unordered_map::try_emplace.
+# C++17: std::filesystem, unordered_map::try_emplace.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -15,7 +15,6 @@ find_package(builtin_interfaces REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
-find_package(geometry_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(accumulator_msgs REQUIRED)
 find_package(PCL REQUIRED COMPONENTS common io)
@@ -45,7 +44,7 @@ add_executable(accumulator
 )
 target_link_libraries(accumulator accumulator_io)
 ament_target_dependencies(accumulator
-    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs geometry_msgs std_srvs accumulator_msgs)
+    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs std_srvs accumulator_msgs)
 
 # Offline check of the voxel map on a PCD file, no ROS.
 add_executable(voxel_count src/voxel_count.cpp)
