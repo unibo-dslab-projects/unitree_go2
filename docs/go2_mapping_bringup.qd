@@ -43,7 +43,7 @@ their own pages: [preprocessor](./preprocessor.qd) and [accumulator](./accumulat
 | `launch/stack.launch.py` | Starts the preprocessor, Point-LIO, `accumulator`, and `vcortex_bridge` when `backend_host` is set |
 | `config/preprocessor.yaml` | The robot box of `preprocessor` |
 | `config/point_lio.yaml` | All settings of Point-LIO |
-| `config/accumulator.yaml` | Voxel size and publish rates of `accumulator` |
+| `config/accumulator.yaml` | Voxel size and delta rate of `accumulator` |
 | `CMakeLists.txt` | Installs `launch/` and `config/` so ROS can find them |
 | `package.xml` | Lists the four packages it starts as run dependencies |
 
@@ -126,7 +126,8 @@ The launch files do not carry data. They only set the names so that the nodes fi
       pre -->|"/preprocessor/imu"| lio
       lio -->|"/cloud_registered"| mb[accumulator]
       lio -->|"/aft_mapped_to_init"| mb
-      mb -->|"accumulator/delta, pose, get_map"| vb[vcortex_bridge]
+      mb -->|"accumulator/delta, get_map"| vb[vcortex_bridge]
+      lio -->|"/aft_mapped_to_init"| vb
       vb -->|"websocket, port 9002"| vc["vCortex, on the laptop"]
       mb -.->|"Ctrl-C"| files[("map.pcd and trajectory.tum")]
 
@@ -137,9 +138,10 @@ Where the names are set:
 | Go2 to preprocessor | `preprocessor` code | Fixed in the code |
 | Preprocessor to Point-LIO | `point_lio.yaml` | `lid_topic` and `imu_topic` |
 | Point-LIO to `accumulator` | `stack.launch.py` | `remappings`: `cloud` becomes `/cloud_registered`, `odom` becomes `/aft_mapped_to_init` |
+| Point-LIO to `vcortex_bridge` | `stack.launch.py` | `remappings`: `odom` becomes `/aft_mapped_to_init` |
 
-`accumulator` only knows the short names `cloud` and `odom`. The launch file points them at
-Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world frame.
+`accumulator` and `vcortex_bridge` only know the short names `cloud` and `odom`. The launch file
+points them at Point-LIO. The frame of `/cloud_registered` is `camera_init`, Point-LIO's world frame.
 
 ### How the settings reach each node
 
@@ -201,7 +203,6 @@ no value yet. A value you set yourself is kept.
       L->>P: stop
       L->>O: stop
       L->>B: stop
-      B->>B: save_on_exit: write map.pcd and trajectory.tum
       O-->>L: "terminate called without an active exception"
 
 Ctrl-C reaches every node. `accumulator` writes the map into a new folder
@@ -243,11 +244,6 @@ that differ from CMU or that you may want to change:
 |---|---|---|
 | `voxel_size` | 0.05 m | One point per voxel. On `2026-10-19_line_01`: 45,195 points at 0.05, 14,476 at 0.10 |
 | `delta_rate_hz` | 2 | How often new voxels are sent |
-| `pose_rate_hz` | 10 | How often the robot pose is sent |
-| `full_map_rate_hz` | 0 | The whole map on a topic. 0 is off, because every message holds the whole map |
-| `save_on_exit` | true | Save on Ctrl-C, so a run is not lost if nobody called the save service |
-
-Calling the save service and then stopping gives two folders, `<time>` and `<time>_1`.
 
 ### preprocessor.yaml
 

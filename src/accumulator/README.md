@@ -14,15 +14,11 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
 | Name | Kind | What |
 |---|---|---|
 | `/accumulator/delta` | topic, `accumulator_msgs/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
-| `/accumulator/pose` | topic, `geometry_msgs/PoseStamped` | the newest robot pose, 10 times a second |
-| `/accumulator/full_map` | topic, `sensor_msgs/PointCloud2` | the whole map; off unless `full_map_rate_hz` > 0 |
 | `/accumulator/get_map` | service, `accumulator_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it |
-| `/accumulator/save` | service, `std_srvs/Trigger` | writes `map.pcd` and `trajectory.tum` |
 
-- **Out, on disk** (when `save` is called, and on Ctrl-C when `save_on_exit` is true, as in
-  `accumulator.yaml`): one folder per run inside `output_dir`, named after the time of the first
-  scan in UTC, for example `~/maps/2026-10-19T14:35:23/`. Saving twice in the same run, or
-  replaying the same bag again, gives `..._1`, `..._2`.
+- **Out, on disk** (on Ctrl-C): one folder per run inside `output_dir`, named after the time of the
+  first scan in UTC, for example `~/maps/2026-10-19T14:35:23/`. Replaying the same bag again gives
+  `..._1`, `..._2`.
   - `map.pcd`: one point per cube (the mean), fields `x y z intensity` (float) and `num_scan_seen`
     (uint32), metres, frame `camera_init`.
   - `trajectory.tum`: one line per pose, `stamp x y z qx qy qz qw` (TUM format, stamp in seconds).
@@ -88,7 +84,7 @@ ros2 run calibration calibration --ros-args \
 Wait for this line from accumulator:
 
 ```
-[accumulator]: voxel size 0.050 m, delta 2.0 Hz, pose 10.0 Hz, full map 0.0 Hz, run_id ..., output_dir .../maps
+[accumulator]: voxel size 0.050 m, delta 2.0 Hz, run_id ..., output_dir .../maps
 ```
 
 ### 4. Terminal 2: watch the deltas
@@ -120,7 +116,7 @@ While it plays:
 ### 6. Stop and save
 
 When the bag has finished, press Ctrl-C in terminal 2, then in terminal 1. accumulator saves on the
-way out (`save_on_exit`) and terminal 1 prints:
+way out and terminal 1 prints:
 
 ```
 [accumulator]: saved 44641 points and 297 poses to /home/nick/Documents/Uni/thesis/maps/2026-10-19T14:35:23
@@ -130,9 +126,6 @@ If that folder already exists from an earlier replay, the new one is `..._1`. Po
 `terminate called without an active exception` and launch reports `process has died`: that is
 Point-LIO's known exit flaw (see [docs/mapping_stack.md](../../docs/mapping_stack.md), step 5), not
 accumulator.
-
-To save in the middle of a run without stopping, call the service:
-`ros2 service call /accumulator/save std_srvs/srv/Trigger`. The answer names the folder.
 
 ### 7. Check the result
 
@@ -161,25 +154,16 @@ If `POINTS` is about 18,700 and x is about 7.36, Point-LIO ran with the old 0.5 
 `filter_size_surf` and `filter_size_map` in `go2_mapping_bringup/config/point_lio.yaml` (must be 0.1),
 rebuild, and run again.
 
-### 8. Optional: look at the map in RViz
+### 8. Optional: look at the map
 
-In `go2_mapping_bringup/config/accumulator.yaml` set `full_map_rate_hz: 0.2`, rebuild the bringup
-package, and start the test again. In a fourth terminal (same four lines as step 2):
-
-```bash
-QT_QPA_PLATFORM=xcb rviz2
-```
-
-Type `camera_init` as Fixed Frame, add a PointCloud2 display on `/accumulator/full_map`, and set its
-Durability to *Transient Local* (so RViz gets the last map even if it starts late). Walls must be
-thin and straight, not doubled. Set `full_map_rate_hz` back to 0 afterwards: every message holds
-the whole map.
+Open `$RUN/map.pcd` in a PCD viewer, for example CloudCompare. Walls must be thin and straight, not
+doubled.
 
 ## When something goes wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `save` answers `map is empty` | no scan arrived | is Point-LIO running? `ros2 topic hz /cloud_registered` while the bag plays |
+| Ctrl-C logs `map is empty, nothing saved` | no scan arrived | is Point-LIO running? `ros2 topic hz /cloud_registered` while the bag plays |
 | terminal 2 prints nothing | the bag is not playing, or the terminals use different `ROS_DOMAIN_ID` / RMW | check the exports in all terminals |
 | `Frame ID mismatch: expected camera_init, got ...` | something else publishes on `/cloud_registered` | find it with `ros2 topic info -v /cloud_registered` |
 | `ros2 node list` shows nodes that you stopped | the ROS 2 daemon remembers old nodes | `ros2 node list --no-daemon`, or `ros2 daemon stop` |

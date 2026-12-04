@@ -24,9 +24,8 @@ each cube, so a walk ends with two small files that the rest of the thesis can u
       lio -->|"/aft_mapped_to_init"| mb
       cfg[("accumulator.yaml")] --> mb
       mb -->|"/accumulator/delta"| viewer["viewer, later"]
-      mb -->|"/accumulator/pose"| viewer
       mb -->|"/accumulator/get_map"| viewer
-      mb -->|"Ctrl-C or save"| disk[("map.pcd and trajectory.tum")]
+      mb -->|"Ctrl-C"| disk[("map.pcd and trajectory.tum")]
 
 The inputs are called `cloud` and `odom` inside the node. [go2_mapping_bringup](./go2_mapping_bringup.qd)
 points them at Point-LIO's two topics. The frame of the scans is `camera_init`, Point-LIO's world
@@ -39,8 +38,8 @@ frame: the origin is where the robot stood at the start, and x points where it l
 | Each scan | Puts every point in a cube. A cube that is already full ignores the new point |
 | Each pose | Appends it to the path. A pose that is not newer than the last one is skipped |
 | New cubes | Sends them as a **delta** twice a second |
-| The whole map | On request: a service answers with every point. Or on a topic, if you turn it on |
-| On save | Writes the map as a PCD file and the path as a TUM file |
+| The whole map | On request: a service answers with every point |
+| On Ctrl-C | Writes the map as a PCD file and the path as a TUM file |
 
 ## Quick start
 
@@ -59,13 +58,7 @@ ros2 run accumulator accumulator --ros-args \
     -r cloud:=/cloud_registered -r odom:=/aft_mapped_to_init
 ```
 
-Save in the middle of a run, without stopping:
-
-```bash
-ros2 service call /accumulator/save std_srvs/srv/Trigger
-```
-
-The answer holds the folder name. A run is written to `<output_dir>/<time of the first scan, UTC>/`,
+On Ctrl-C the run is written to `<output_dir>/<time of the first scan, UTC>/`,
 for example `~/maps/2026-10-19T14:35:23/`.
 
 ## How it works
@@ -111,14 +104,14 @@ All the parameters are read-only: a later `ros2 param set` fails with an error.
     sequenceDiagram
       participant R as ROS parameters
       participant N as AccumulatorNode
-      N->>R: declare voxel_size, three rates, output_dir, save_on_exit
-      N->>N: a rate of 0 or less is an error, except full_map_rate_hz
+      N->>R: declare voxel_size, delta_rate_hz, output_dir
+      N->>N: a size or rate of 0 or less is an error
       N->>N: draw run_id, a random number
-      N->>N: 2 subscriptions, 3 publishers, 2 services, 2 timers
-      N->>N: full_map_rate_hz above 0: also a publisher and a timer
-      N->>N: log voxel size, rates, run_id and output_dir
+      N->>N: 2 subscriptions, 1 publisher, 1 service, 1 timer
+      N->>N: log voxel size, rate, run_id and output_dir
 
-The `run_id` tells a viewer that a new map has begun.
+The `run_id` tells a viewer that a new map has begun. A wrong value stops the node with one FATAL
+line and exit code 1.
 
 ### A cloud message
 
@@ -178,9 +171,9 @@ computes `floor(mean / voxel_size)` finds the same cube.
 **Real numbers.** On the straight walk `2026-10-19_line_01` (5.4 m), voxel 0.05 m gives about 44,700
 points. Voxel 0.10 m gave 14,476 points on the same walk, and 0.05 m gave 45,195 on an earlier run.
 
-### An odometry message and the three timers
+### An odometry message and the delta timer
 
-Nothing is sent from the callbacks. They only store. Three timers send what was stored.
+Nothing is sent from the callbacks. They only store. A timer sends what was stored.
 
 .mermaid
     sequenceDiagram
@@ -191,10 +184,7 @@ Nothing is sent from the callbacks. They only store. Three timers send what was 
       participant W as viewer
       P->>N: /aft_mapped_to_init
       N->>S: add(pose)
-      S-->>N: false, if the stamp is not newer than the last one
-      N->>N: keep it as the latest pose, not yet published
-      Note over N: every 0.1 s, pose timer
-      N->>W: /accumulator/pose, if there is a new one
+      S->>S: skip it if the stamp is not newer than the last one
       Note over N: every 0.5 s, delta timer
       N->>V: take_changed_voxels
       V-->>N: the mean of each pending cube, and the list is emptied
@@ -237,25 +227,22 @@ the viewer never has a hole between the snapshot and the next delta.
 .mermaid
     sequenceDiagram
       participant U as you
-      participant S as save service
+      participant X as main
       participant N as AccumulatorNode
       participant M as map_io
-      participant X as main
-      U->>S: call save
-      S->>N: on_save
+      U->>X: Ctrl-C
+      X->>X: spin returns
+      X->>N: save_at_exit
+      N->>N: map empty: warning, nothing saved
       N->>M: make_run_folder(output_dir, time of the first scan)
       M-->>N: a new folder, with _1, _2 if the name exists
       N->>M: save_pcd(folder, all points)
       N->>M: save_tum(folder, trajectory)
-      N-->>U: success and the folder name
-      U->>X: Ctrl-C
-      X->>X: spin returns
-      X->>N: save_at_exit
-      N->>M: the same three calls, if save_on_exit is true
 
-Saving twice in one run gives two folders, `<time>` and `<time>_1`. Save fails with `map is empty` if
-no scan came, and with `output_dir is not set` if the node has no output folder. A failed save at
-exit is logged and does not crash the node.
+The map is saved once, on Ctrl-C. Replaying the same bag again gives `<time>_1`, because the first
+scan has the same time. With no scan the node logs `map is empty, nothing saved` as a warning and
+writes nothing. With no output folder the save fails with `output_dir is not set`. A failed save is
+logged and does not crash the node.
 
 ### Types
 
@@ -276,7 +263,7 @@ exit is logged and does not crash the node.
 | File | Does |
 |---|---|
 | `main` | Starts the node, spins, then calls `save_at_exit` |
-| `node` | The two callbacks, the timers, the services |
+| `node` | The two callbacks, the delta timer, the `get_map` service, the save at exit |
 | `cloud_msg` | `PointCloud2` message to a list of `Point` and back |
 | `voxel_map` | `Point`, `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `insert`, `take_changed_voxels`, `all` |
 | `trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
@@ -310,10 +297,7 @@ All are read-only, read once at start-up.
 |---|---|---|---|
 | `voxel_size` | 0.05 | 0.05 | m. Side of a cube. Must be above 0 |
 | `delta_rate_hz` | 2.0 | 2.0 | How often the new cubes are sent. Above 0 |
-| `pose_rate_hz` | 10.0 | 10.0 | How often the pose is sent. Above 0 |
-| `full_map_rate_hz` | 0.0 | 0.0 | The whole map on a topic. 0 is off |
 | `output_dir` | empty | set by the launch file | Folder for the runs. Empty makes save fail |
-| `save_on_exit` | false | true | Save when you press Ctrl-C |
 
 ## Topics and services
 
@@ -322,13 +306,7 @@ All are read-only, read once at start-up.
 | in | `cloud` | `sensor_msgs/PointCloud2` | reliable, queue 100 |
 | in | `odom` | `nav_msgs/Odometry` | reliable, queue 100 |
 | out | `/accumulator/delta` | `accumulator_msgs/MapDelta` | reliable, queue 25 |
-| out | `/accumulator/pose` | `geometry_msgs/PoseStamped` | reliable, queue 1 |
-| out | `/accumulator/full_map` | `sensor_msgs/PointCloud2` | reliable, transient local, queue 1. Only if the rate is above 0 |
 | service | `/accumulator/get_map` | `accumulator_msgs/GetMap` | |
-| service | `/accumulator/save` | `std_srvs/Trigger` | |
-
-Transient local means a viewer that connects late still gets the last map. Turn `full_map_rate_hz` on
-only to look at the map in RViz: every message holds the whole map.
 
 ## Build and test
 
@@ -358,7 +336,7 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `save` answers `map is empty` | No scan arrived | Check `ros2 topic hz /cloud_registered` |
+| Ctrl-C logs `map is empty, nothing saved` | No scan arrived | Check `ros2 topic hz /cloud_registered` |
 | `Frame ID mismatch: expected camera_init` | Something else publishes on `/cloud_registered` | `ros2 topic info -v /cloud_registered` |
 
 ## Known gaps
@@ -369,8 +347,6 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
   map, with a low `num_scan_seen`: dropping them is up to the consumer. Point-LIO has no loop
   closing either, so drift is not corrected later, and the mean of a cube seen on two passes that
   disagree lands between them.
-- **A pose can be published and not saved.** `on_odometry` ignores the answer of `Trajectory::add`.
-  A pose that is not newer than the last is skipped in the file but still goes to `/accumulator/pose`.
-- **A save is lost if the node is killed.** The map is only in memory. `save_on_exit` works on
-  Ctrl-C. A crash or `kill -9` loses the run, unless `save` was called before.
+- **A run is lost if the node is killed.** The map is only in memory and is saved on Ctrl-C. A crash
+  or `kill -9` loses the run.
 - **A scan with another frame is dropped with a warning only.** The warning comes at most every 2 s.
