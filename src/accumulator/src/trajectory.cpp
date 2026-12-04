@@ -7,13 +7,11 @@ namespace accumulator {
         constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
     }  // namespace
 
-    bool Trajectory::add(const Pose &pose)
+    void Trajectory::add(const Pose &pose)
     {
-        if (!poses_.empty() && pose.stamp_ns <= poses_.back().stamp_ns) {
-            return false;
+        if (poses_.empty() || pose.stamp_ns > poses_.back().stamp_ns) {
+            poses_.push_back(pose);
         }
-        poses_.push_back(pose);
-        return true;
     }
 
     const std::vector<Pose> &Trajectory::poses() const

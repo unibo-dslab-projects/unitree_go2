@@ -22,10 +22,10 @@ namespace accumulator {
             return descriptor;
         }
 
-        double declare_rate(rclcpp::Node &node, const std::string &name, double default_value, bool zero_allowed)
+        double declare_rate(rclcpp::Node &node, const std::string &name, double default_value)
         {
             const double rate = node.declare_parameter<double>(name, default_value, read_only());
-            if (rate < 0.0 || (rate == 0.0 && !zero_allowed)) {
+            if (rate <= 0.0) {
                 throw std::invalid_argument("Rate must be positive");
             }
             return rate;
@@ -46,11 +46,8 @@ namespace accumulator {
         : Node("accumulator"),
           map_(declare_parameter<double>("voxel_size", 0.05, read_only()))  // no default constructor
     {
-        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0, false);
-        const double pose_rate_hz = declare_rate(*this, "pose_rate_hz", 10.0, false);
-        const double full_map_rate_hz = declare_rate(*this, "full_map_rate_hz", 0.0, true);
+        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0);
         output_dir_ = declare_parameter<std::string>("output_dir", "", read_only());
-        save_on_exit_ = declare_parameter<bool>("save_on_exit", false, read_only());
 
         run_id_ = std::random_device{}();
 
@@ -62,31 +59,16 @@ namespace accumulator {
             "odom", input_qos, [this](nav_msgs::msg::Odometry::ConstSharedPtr message) { on_odometry(message); });
         delta_pub_ = create_publisher<accumulator_msgs::msg::MapDelta>(
             "~/delta", rclcpp::QoS(rclcpp::KeepLast(kDeltaQueueSize)).reliable());
-        pose_pub_ =
-            create_publisher<geometry_msgs::msg::PoseStamped>("~/pose", rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
         get_map_srv_ = create_service<accumulator_msgs::srv::GetMap>(
             "~/get_map",
             [this](
                 const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> request,
                 std::shared_ptr<accumulator_msgs::srv::GetMap::Response> response) { on_get_map(request, response); });
-        save_srv_ = create_service<std_srvs::srv::Trigger>(
-            "~/save", [this](
-                          const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
-                          std::shared_ptr<std_srvs::srv::Trigger::Response> response) { on_save(request, response); });
-
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
-        pose_timer_ = create_wall_timer(period_of(pose_rate_hz), [this]() { publish_pose(); });
-
-        if (full_map_rate_hz > 0.0) {
-            // transient local: a viewer that connects later still gets the last map
-            cloud_pub_ = create_publisher<sensor_msgs::msg::PointCloud2>(
-                "~/full_map", rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local());
-            map_timer_ = create_wall_timer(period_of(full_map_rate_hz), [this]() { publish_full_map(); });
-        }
 
         RCLCPP_INFO(
-            get_logger(), "voxel size %.3f m, delta %.1f Hz, pose %.1f Hz, full map %.1f Hz, run_id %u, output_dir %s",
-            map_.voxel_size(), delta_rate_hz, pose_rate_hz, full_map_rate_hz, run_id_, output_dir_.c_str());
+            get_logger(), "voxel size %.3f m, delta %.1f Hz, run_id %u, output_dir %s", map_.voxel_size(),
+            delta_rate_hz, run_id_, output_dir_.c_str());
     }
 
     void AccumulatorNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
@@ -136,12 +118,6 @@ namespace accumulator {
                 orientation.z,
                 orientation.w,
             });
-
-        geometry_msgs::msg::PoseStamped pose;
-        pose.header = message->header;
-        pose.pose = message->pose.pose;
-        latest_pose_ = pose;
-        pose_published_ = false;
     }
 
     void AccumulatorNode::publish_delta()
@@ -162,27 +138,6 @@ namespace accumulator {
         delta_pub_->publish(delta);
     }
 
-    void AccumulatorNode::publish_pose()
-    {
-        if (!latest_pose_ || pose_published_) {
-            return;
-        }
-        pose_pub_->publish(*latest_pose_);
-        pose_published_ = true;
-    }
-
-    void AccumulatorNode::publish_full_map()
-    {
-        if (!map_.size()) {
-            return;
-        }
-
-        std_msgs::msg::Header header;
-        header.stamp = newest_stamp_;
-        header.frame_id = frame_id_;
-        cloud_pub_->publish(to_message(map_.all(), header));
-    }
-
     void AccumulatorNode::on_get_map(
         const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> & /*request*/,
         std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response)
@@ -198,23 +153,11 @@ namespace accumulator {
         response->points = to_message(map_.all(), header);
     }
 
-    void AccumulatorNode::on_save(
-        const std::shared_ptr<std_srvs::srv::Trigger::Request> & /*request*/,
-        std::shared_ptr<std_srvs::srv::Trigger::Response> &response)
-    {
-        try {
-            response->message = save_map().string();
-            response->success = true;
-        } catch (const std::exception &e) {
-            response->success = false;
-            response->message = e.what();
-            RCLCPP_ERROR(get_logger(), "save failed: %s", e.what());
-        }
-    }
-
     void AccumulatorNode::save_at_exit()
     {
-        if (!save_on_exit_) {
+        // stopped before the first scan: nothing to keep, not a fault
+        if (!map_.size()) {
+            RCLCPP_WARN(get_logger(), "map is empty, nothing saved");
             return;
         }
 
@@ -225,14 +168,10 @@ namespace accumulator {
         }
     }
 
-    std::filesystem::path AccumulatorNode::save_map()
+    void AccumulatorNode::save_map()
     {
         if (output_dir_.empty()) {
             throw std::runtime_error("output_dir is not set");
-        }
-
-        if (!map_.size()) {
-            throw std::runtime_error("map is empty");
         }
 
         const std::filesystem::path folder = make_run_folder(output_dir_, first_stamp_ns_);
@@ -241,6 +180,5 @@ namespace accumulator {
         RCLCPP_INFO(
             get_logger(), "saved %zu points and %zu poses to %s", map_.size(), trajectory_.poses().size(),
             folder.string().c_str());
-        return folder;
     }
 }

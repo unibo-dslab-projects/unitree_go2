@@ -31,7 +31,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'output_dir',
             default_value=os.path.expanduser('~/maps'),
-            description='folder where the save service writes one sub-folder per run'),
+            description='folder where the map is saved on Ctrl-C, one sub-folder per run'),
         DeclareLaunchArgument(
             'backend_host',
             default_value='',
@@ -83,5 +83,6 @@ def generate_launch_description():
                 'token': LaunchConfiguration('ingest_token'),
                 'voxel_size': voxel_size,
             }],
+            remappings=[('odom', '/aft_mapped_to_init')],
             condition=LaunchConfigurationNotEquals('backend_host', '')),
     ])

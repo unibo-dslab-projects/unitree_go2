@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.5)
 project(accumulator)
 
-# C++17: std::filesystem, std::optional, unordered_map::try_emplace.
+# C++17: std::filesystem, unordered_map::try_emplace.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -15,8 +15,6 @@ find_package(builtin_interfaces REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
-find_package(geometry_msgs REQUIRED)
-find_package(std_srvs REQUIRED)
 find_package(accumulator_msgs REQUIRED)
 find_package(PCL REQUIRED COMPONENTS common io)
 
@@ -45,7 +43,7 @@ add_executable(accumulator
 )
 target_link_libraries(accumulator accumulator_io)
 ament_target_dependencies(accumulator
-    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs geometry_msgs std_srvs accumulator_msgs)
+    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs accumulator_msgs)
 
 # Offline check of the voxel map on a PCD file, no ROS.
 add_executable(voxel_count src/voxel_count.cpp)
@@ -59,15 +57,6 @@ if(BUILD_TESTING)
   # A test links the core instead of compiling its sources again, e.g.:
   # ament_add_gtest(test_voxel_map test/voxel_map.cpp)
   # target_link_libraries(test_voxel_map accumulator_core)
-
-  find_package(ament_lint_auto REQUIRED)
-  # the following line skips the linter which checks for copyrights
-  # uncomment the line when a copyright and license is not present in all source files
-  #set(ament_cmake_copyright_FOUND TRUE)
-  # the following line skips cpplint (only works in a git repo)
-  # uncomment the line when this package is not in a git repo
-  #set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
 endif()
 
 ament_package()

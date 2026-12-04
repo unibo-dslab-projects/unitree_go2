@@ -12,7 +12,7 @@ namespace vcortex_bridge {
     namespace {
         using accumulator_msgs::msg::MapDelta;
         using accumulator_msgs::srv::GetMap;
-        using geometry_msgs::msg::PoseStamped;
+        using nav_msgs::msg::Odometry;
 
         // the ingest format, as the backend's protocol/ingest.hpp defines it
         constexpr int kProtocol = 2;
@@ -110,9 +110,9 @@ namespace vcortex_bridge {
         delta_sub_ = create_subscription<MapDelta>(
             "accumulator/delta", rclcpp::QoS(rclcpp::KeepLast(25)).reliable(),
             [this](MapDelta::ConstSharedPtr delta) { on_delta(delta); });
-        pose_sub_ = create_subscription<PoseStamped>(
-            "accumulator/pose", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
-            [this](PoseStamped::ConstSharedPtr pose) { on_pose(pose); });
+        odometry_sub_ = create_subscription<Odometry>(
+            "odom", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
+            [this](Odometry::ConstSharedPtr odometry) { on_odometry(odometry); });
         get_map_ = create_client<GetMap>("accumulator/get_map");
 
         map_timer_ = create_wall_timer(kMapCheckPeriod, [this]() { request_map_if_needed(); });
@@ -193,19 +193,19 @@ namespace vcortex_bridge {
         client_->send(synced_session_, voxel_frame(kDeltaFrame, delta->run_id, delta->seq, delta->points));
     }
 
-    void BridgeNode::on_pose(const PoseStamped::ConstSharedPtr &pose)
+    void BridgeNode::on_odometry(const Odometry::ConstSharedPtr &odometry)
     {
         if (!synced()) {
             return;
         }
-        const auto &p = pose->pose.position;
+        const auto &p = odometry->pose.pose.position;
         poses_.push_back(
             Pose{
-                rclcpp::Time(pose->header.stamp).nanoseconds(),
+                rclcpp::Time(odometry->header.stamp).nanoseconds(),
                 static_cast<float>(p.x),
                 static_cast<float>(p.y),
                 static_cast<float>(p.z),
-                yaw_of(pose->pose.orientation),
+                yaw_of(odometry->pose.pose.orientation),
             });
     }
 
