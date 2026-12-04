@@ -14,7 +14,6 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
-#include <std_srvs/srv/trigger.hpp>
 
 namespace accumulator {
     // collect Point-LIO's scans into a voxel map and its odometry into a trajectory
@@ -23,7 +22,7 @@ namespace accumulator {
     public:
         AccumulatorNode();
 
-        // saves the map if save_on_exit is set; main calls it after spin returns on Ctrl-C,
+        // saves the map; main calls it after spin returns on Ctrl-C,
         // so a run stopped by hand is never lost
         void save_at_exit();
 
@@ -34,16 +33,11 @@ namespace accumulator {
         void on_get_map(
             const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
             std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response);
-        void on_save(
-            const std::shared_ptr<std_srvs::srv::Trigger::Request> &request,
-            std::shared_ptr<std_srvs::srv::Trigger::Response> &response);
-        // writes map.pcd and trajectory.tum into a new run folder and returns it; throws on failure
-        std::filesystem::path save_map();
+        void save_map();
 
         VoxelMap map_;
         Trajectory trajectory_;
         std::string output_dir_;
-        bool save_on_exit_ = false;
 
         std::uint32_t run_id_ = 0;
         std::uint64_t seq_ = 0;
@@ -56,7 +50,6 @@ namespace accumulator {
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
         rclcpp::Publisher<accumulator_msgs::msg::MapDelta>::SharedPtr delta_pub_;
         rclcpp::Service<accumulator_msgs::srv::GetMap>::SharedPtr get_map_srv_;
-        rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr save_srv_;
         rclcpp::TimerBase::SharedPtr delta_timer_;
     };
 }

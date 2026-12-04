@@ -48,7 +48,6 @@ namespace accumulator {
     {
         const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0);
         output_dir_ = declare_parameter<std::string>("output_dir", "", read_only());
-        save_on_exit_ = declare_parameter<bool>("save_on_exit", false, read_only());
 
         run_id_ = std::random_device{}();
 
@@ -65,11 +64,6 @@ namespace accumulator {
             [this](
                 const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> request,
                 std::shared_ptr<accumulator_msgs::srv::GetMap::Response> response) { on_get_map(request, response); });
-        save_srv_ = create_service<std_srvs::srv::Trigger>(
-            "~/save", [this](
-                          const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
-                          std::shared_ptr<std_srvs::srv::Trigger::Response> response) { on_save(request, response); });
-
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
 
         RCLCPP_INFO(
@@ -159,23 +153,11 @@ namespace accumulator {
         response->points = to_message(map_.all(), header);
     }
 
-    void AccumulatorNode::on_save(
-        const std::shared_ptr<std_srvs::srv::Trigger::Request> & /*request*/,
-        std::shared_ptr<std_srvs::srv::Trigger::Response> &response)
-    {
-        try {
-            response->message = save_map().string();
-            response->success = true;
-        } catch (const std::exception &e) {
-            response->success = false;
-            response->message = e.what();
-            RCLCPP_ERROR(get_logger(), "save failed: %s", e.what());
-        }
-    }
-
     void AccumulatorNode::save_at_exit()
     {
-        if (!save_on_exit_) {
+        // stopped before the first scan: nothing to keep, not a fault
+        if (!map_.size()) {
+            RCLCPP_WARN(get_logger(), "map is empty, nothing saved");
             return;
         }
 
@@ -186,14 +168,10 @@ namespace accumulator {
         }
     }
 
-    std::filesystem::path AccumulatorNode::save_map()
+    void AccumulatorNode::save_map()
     {
         if (output_dir_.empty()) {
             throw std::runtime_error("output_dir is not set");
-        }
-
-        if (!map_.size()) {
-            throw std::runtime_error("map is empty");
         }
 
         const std::filesystem::path folder = make_run_folder(output_dir_, first_stamp_ns_);
@@ -202,6 +180,5 @@ namespace accumulator {
         RCLCPP_INFO(
             get_logger(), "saved %zu points and %zu poses to %s", map_.size(), trajectory_.poses().size(),
             folder.string().c_str());
-        return folder;
     }
 }
