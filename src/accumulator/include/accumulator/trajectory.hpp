@@ -18,7 +18,7 @@ namespace accumulator {
 
     class Trajectory {
     public:
-        bool add(const Pose &pose);
+        void add(const Pose &pose);
         const std::vector<Pose> &poses() const;
         void write_tum(std::ostream &out) const;
 
