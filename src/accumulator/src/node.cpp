@@ -22,10 +22,10 @@ namespace accumulator {
             return descriptor;
         }
 
-        double declare_rate(rclcpp::Node &node, const std::string &name, double default_value, bool zero_allowed)
+        double declare_rate(rclcpp::Node &node, const std::string &name, double default_value)
         {
             const double rate = node.declare_parameter<double>(name, default_value, read_only());
-            if (rate < 0.0 || (rate == 0.0 && !zero_allowed)) {
+            if (rate <= 0.0) {
                 throw std::invalid_argument("Rate must be positive");
             }
             return rate;
@@ -46,8 +46,7 @@ namespace accumulator {
         : Node("accumulator"),
           map_(declare_parameter<double>("voxel_size", 0.05, read_only()))  // no default constructor
     {
-        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0, false);
-        const double full_map_rate_hz = declare_rate(*this, "full_map_rate_hz", 0.0, true);
+        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0);
         output_dir_ = declare_parameter<std::string>("output_dir", "", read_only());
         save_on_exit_ = declare_parameter<bool>("save_on_exit", false, read_only());
 
@@ -73,16 +72,9 @@ namespace accumulator {
 
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
 
-        if (full_map_rate_hz > 0.0) {
-            // transient local: a viewer that connects later still gets the last map
-            cloud_pub_ = create_publisher<sensor_msgs::msg::PointCloud2>(
-                "~/full_map", rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local());
-            map_timer_ = create_wall_timer(period_of(full_map_rate_hz), [this]() { publish_full_map(); });
-        }
-
         RCLCPP_INFO(
-            get_logger(), "voxel size %.3f m, delta %.1f Hz, full map %.1f Hz, run_id %u, output_dir %s",
-            map_.voxel_size(), delta_rate_hz, full_map_rate_hz, run_id_, output_dir_.c_str());
+            get_logger(), "voxel size %.3f m, delta %.1f Hz, run_id %u, output_dir %s", map_.voxel_size(),
+            delta_rate_hz, run_id_, output_dir_.c_str());
     }
 
     void AccumulatorNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
@@ -150,18 +142,6 @@ namespace accumulator {
         delta.seq = ++seq_;
         delta.points = to_message(points, header);
         delta_pub_->publish(delta);
-    }
-
-    void AccumulatorNode::publish_full_map()
-    {
-        if (!map_.size()) {
-            return;
-        }
-
-        std_msgs::msg::Header header;
-        header.stamp = newest_stamp_;
-        header.frame_id = frame_id_;
-        cloud_pub_->publish(to_message(map_.all(), header));
     }
 
     void AccumulatorNode::on_get_map(

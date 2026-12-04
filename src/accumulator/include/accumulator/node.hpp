@@ -31,7 +31,6 @@ namespace accumulator {
         void on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message);
         void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message);
         void publish_delta();
-        void publish_full_map();
         void on_get_map(
             const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
             std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response);
@@ -56,10 +55,8 @@ namespace accumulator {
         rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
         rclcpp::Publisher<accumulator_msgs::msg::MapDelta>::SharedPtr delta_pub_;
-        rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
         rclcpp::Service<accumulator_msgs::srv::GetMap>::SharedPtr get_map_srv_;
         rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr save_srv_;
         rclcpp::TimerBase::SharedPtr delta_timer_;
-        rclcpp::TimerBase::SharedPtr map_timer_;
     };
 }
