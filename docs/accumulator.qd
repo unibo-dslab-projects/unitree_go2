@@ -161,8 +161,8 @@ spatial hashing.
 
 Each cube keeps sums, not points, so its memory stays the same however long the walk. The sums are
 `double`: a `float` sum of a thousand points 10 m away loses millimetres. The mean is sent as
-`float`, nudged by one step if rounding put it on the edge of the next cube, so a receiver that
-computes `floor(mean / voxel_size)` finds the same cube.
+`float`. A receiver that computes `floor(mean / voxel_size)` finds the same cube: the mean of
+`float` points in one cube always rounds back into that cube.
 
 **Real numbers.** On the straight walk `2026-10-19_line_01` (5.4 m), voxel 0.05 m gives about 44,700
 points. Voxel 0.10 m gave 14,476 points on the same walk, and 0.05 m gave 45,195 on an earlier run.
