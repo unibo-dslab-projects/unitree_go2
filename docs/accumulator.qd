@@ -101,13 +101,14 @@ All the parameters are read-only: a later `ros2 param set` fails with an error.
       participant R as ROS parameters
       participant N as AccumulatorNode
       N->>R: declare voxel_size, delta_rate_hz, output_dir
-      N->>N: a size or rate of 0 or less is an error
+      N->>N: a missing key, a size or rate of 0 or less, or an empty output_dir is an error
       N->>N: draw run_id, a random number
       N->>N: 2 subscriptions, 1 publisher, 1 service, 1 timer
       N->>N: log voxel size, rate, run_id and output_dir
 
-The `run_id` tells a viewer that a new map has begun. A wrong value stops the node with one FATAL
-line and exit code 1.
+The `run_id` tells a viewer that a new map has begun. No parameter has a default in the code. A
+missing or wrong value stops the node with one FATAL line that names the key, and exit code 1. For
+example, without `output_dir`: `[FATAL] [accumulator]: output_dir is missing from the parameter files`.
 
 ### A cloud message
 
@@ -236,8 +237,7 @@ the viewer never has a hole between the snapshot and the next delta.
 
 The map is saved once, on Ctrl-C. Replaying the same bag again gives `<time>_1`, because the first
 scan has the same time. With no scan the node logs `map is empty, nothing saved` as a warning and
-writes nothing. With no output folder the save fails with `output_dir is not set`. A failed save is
-logged and does not crash the node.
+writes nothing. A failed save is logged and does not crash the node.
 
 ### Types
 
@@ -288,13 +288,13 @@ from the origin is the drift of Point-LIO.
 
 ## Parameters
 
-All are read-only, read once at start-up.
+All are required and read-only, read once at start-up. A missing one stops the node.
 
-| Parameter | Default | In `accumulator.yaml` | Meaning |
+| Parameter | In code | In `accumulator.yaml` | Meaning |
 |---|---|---|---|
-| `voxel_size` | 0.05 | 0.05 | m. Side of a cube. Must be above 0 |
-| `delta_rate_hz` | 2.0 | 2.0 | How often the new cubes are sent. Above 0 |
-| `output_dir` | empty | set by the launch file | Folder for the runs. Empty makes save fail |
+| `voxel_size` | required | 0.05 | m. Side of a cube. Must be above 0 |
+| `delta_rate_hz` | required | 2.0 | How often the new cubes are sent. Above 0 |
+| `output_dir` | required | set by the launch file | Folder for the runs. Must not be empty |
 
 ## Topics and services
 

@@ -161,8 +161,9 @@ points them at Point-LIO. The frame of `/cloud_registered` is `camera_init`, Poi
       c4 -->|"voxel_size"| vb[vcortex_bridge]
 
 Each file starts with a key: the **node name**. ROS gives the file to the node with that name and
-ignores it for all others. If the key and the name differ, ROS says nothing and the node runs with its
-defaults.
+ignores it for all others. If the key and the name differ, ROS says nothing. `preprocessor` and
+`accumulator` have no defaults, so they then stop at start-up and name the first missing key.
+`vcortex_bridge` runs with its defaults.
 For the preprocessor two files are given. The second wins when both set a value. The robot box is in
 `preprocessor.yaml` and the measured numbers are in the calibration file, so they never clash.
 
