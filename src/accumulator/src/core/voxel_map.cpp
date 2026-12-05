@@ -1,7 +1,6 @@
 #include "accumulator/core/voxel_map.hpp"
 
 #include <cmath>
-#include <limits>
 #include <stdexcept>
 
 namespace accumulator {
@@ -16,21 +15,6 @@ namespace accumulator {
         {
             return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
         }
-
-        // receivers find the cube again with floor(value / voxel_size) on the float they get, and
-        // rounding the mean to float can land it on the edge of the next cube
-        float inside_voxel(double mean, std::int32_t key, double voxel_size)
-        {
-            float value = static_cast<float>(mean);
-            while (std::floor(value / voxel_size) > key) {
-                value = std::nextafter(value, -std::numeric_limits<float>::infinity());
-            }
-            while (std::floor(value / voxel_size) < key) {
-                value = std::nextafter(value, std::numeric_limits<float>::infinity());
-            }
-            return value;
-        }
-
     }  // namespace
 
     bool VoxelKey::operator==(const VoxelKey &other) const
@@ -90,7 +74,7 @@ namespace accumulator {
         for (const VoxelKey &key : pending_) {
             VoxelStatistics &statistics = voxels_.at(key);
             statistics.is_pending = false;
-            changed.push_back(mean_of(key, statistics));
+            changed.push_back(mean_of(statistics));
         }
         pending_.clear();
         return changed;
@@ -101,7 +85,7 @@ namespace accumulator {
         std::vector<Point> all_points;
         all_points.reserve(voxels_.size());
         for (const auto &[key, statistics] : voxels_) {
-            all_points.push_back(mean_of(key, statistics));
+            all_points.push_back(mean_of(statistics));
         }
         return all_points;
     }
@@ -127,13 +111,14 @@ namespace accumulator {
         };
     }
 
-    Point VoxelMap::mean_of(const VoxelKey &key, const VoxelStatistics &statistics) const
+    Point VoxelMap::mean_of(const VoxelStatistics &statistics) const
     {
         const double point_count = statistics.point_count;
         Point mean;
-        mean.x = inside_voxel(statistics.sum_x / point_count, key.x, voxel_size_);
-        mean.y = inside_voxel(statistics.sum_y / point_count, key.y, voxel_size_);
-        mean.z = inside_voxel(statistics.sum_z / point_count, key.z, voxel_size_);
+        // safe only while Point is float: the mean of floats in one cube rounds back into it
+        mean.x = static_cast<float>(statistics.sum_x / point_count);
+        mean.y = static_cast<float>(statistics.sum_y / point_count);
+        mean.z = static_cast<float>(statistics.sum_z / point_count);
         mean.intensity = static_cast<float>(statistics.sum_intensity / point_count);
         mean.num_scan_seen = statistics.num_scan_seen;
         return mean;

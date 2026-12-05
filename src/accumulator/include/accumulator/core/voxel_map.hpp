@@ -56,7 +56,7 @@ namespace accumulator {
 
     private:
         VoxelKey key_of(const Point &point) const;
-        Point mean_of(const VoxelKey &key, const VoxelStatistics &statistics) const;
+        Point mean_of(const VoxelStatistics &statistics) const;
         void mark_pending(const VoxelKey &key, VoxelStatistics &statistics);
 
         double voxel_size_;
