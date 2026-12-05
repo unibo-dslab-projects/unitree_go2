@@ -1,6 +1,6 @@
 #pragma once
 
-#include "accumulator/voxel_map.hpp"
+#include "accumulator/core/voxel_map.hpp"
 
 #include <vector>
 

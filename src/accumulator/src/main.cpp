@@ -1,4 +1,4 @@
-#include "accumulator/node.hpp"
+#include "accumulator/shell/ros/node.hpp"
 
 #include <exception>
 #include <memory>

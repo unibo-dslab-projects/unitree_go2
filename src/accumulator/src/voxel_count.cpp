@@ -1,7 +1,7 @@
 // offline check of VoxelMap on a PCD file no ROS:
 //  ros2 run accumulator voxel_count replays/<name> 0.05
 
-#include "accumulator/voxel_map.hpp"
+#include "accumulator/core/voxel_map.hpp"
 
 #include <cstdio>
 #include <cstdlib>

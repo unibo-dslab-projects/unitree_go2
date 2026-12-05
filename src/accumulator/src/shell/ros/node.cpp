@@ -1,6 +1,6 @@
-#include "accumulator/node.hpp"
-#include "accumulator/cloud_msg.hpp"
-#include "accumulator/map_io.hpp"
+#include "accumulator/shell/ros/node.hpp"
+#include "accumulator/shell/io/map_io.hpp"
+#include "accumulator/shell/ros/messages.hpp"
 
 #include <cinttypes>
 #include <cstdint>

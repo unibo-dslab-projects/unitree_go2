@@ -7,14 +7,14 @@
 
 namespace accumulator {
 
-    // a point from Point-LIO, or a cube of the map (then x, y, z, intensity are the mean of its points)
+    // a point of a registered scan, or a cube of the map (then x, y, z, intensity are the mean of its points)
     struct Point {
         float x = 0.0f;
         float y = 0.0f;
         float z = 0.0f;
         float intensity = 0.0f;
         // scans that hit the cube: a wall seen from many places scores high, noise and people score 1-2;
-        // 0 on points from Point-LIO, the map fills it
+        // 0 on scan points, the map fills it
         std::uint32_t num_scan_seen = 0;
     };
 

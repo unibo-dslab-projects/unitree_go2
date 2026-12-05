@@ -1,7 +1,7 @@
 #pragma once
 
-#include "accumulator/trajectory.hpp"
-#include "accumulator/voxel_map.hpp"
+#include "accumulator/core/trajectory.hpp"
+#include "accumulator/core/voxel_map.hpp"
 
 #include <cstdint>
 #include <filesystem>

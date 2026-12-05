@@ -8,42 +8,42 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(builtin_interfaces REQUIRED)
-find_package(std_msgs REQUIRED)
-find_package(sensor_msgs REQUIRED)
-find_package(nav_msgs REQUIRED)
 find_package(accumulator_msgs REQUIRED)
+find_package(builtin_interfaces REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(PCL REQUIRED COMPONENTS common io)
 
-# The core: plain C++, no ROS, no PCL. The node, the tool and any test link it,
-# so nothing is compiled twice.
-# Only files that exist are listed. Uncomment a line or a block when its file
-# is written, then run colcon build once so clangd sees the new file.
+set(ros_dependencies accumulator_msgs builtin_interfaces nav_msgs rclcpp sensor_msgs std_msgs)
+
+# The map and the path, without ROS and without PCL.
 add_library(accumulator_core STATIC
-    src/voxel_map.cpp
-    src/trajectory.cpp
+    src/core/trajectory.cpp
+    src/core/voxel_map.cpp
 )
 target_include_directories(accumulator_core PUBLIC include)
 
 # Saving to disk: needs PCL for the PCD writer.
 add_library(accumulator_io STATIC
-    src/map_io.cpp
+    src/shell/io/map_io.cpp
 )
-target_include_directories(accumulator_io PUBLIC include ${PCL_INCLUDE_DIRS})
+target_include_directories(accumulator_io PUBLIC ${PCL_INCLUDE_DIRS})
 target_link_libraries(accumulator_io accumulator_core ${PCL_LIBRARIES})
 
-# The ROS node.
-add_executable(accumulator
-    src/main.cpp
-    src/cloud_msg.cpp
-    src/node.cpp
+# The ROS side: message conversions and the node.
+add_library(accumulator_ros STATIC
+    src/shell/ros/messages.cpp
+    src/shell/ros/node.cpp
 )
-target_link_libraries(accumulator accumulator_io)
-ament_target_dependencies(accumulator
-    rclcpp builtin_interfaces std_msgs sensor_msgs nav_msgs accumulator_msgs)
+target_link_libraries(accumulator_ros accumulator_io)
+ament_target_dependencies(accumulator_ros ${ros_dependencies})
+
+add_executable(accumulator src/main.cpp)
+target_link_libraries(accumulator accumulator_ros)
+ament_target_dependencies(accumulator ${ros_dependencies})
 
 # Offline check of the voxel map on a PCD file, no ROS.
 add_executable(voxel_count src/voxel_count.cpp)
@@ -51,12 +51,5 @@ target_include_directories(voxel_count PRIVATE ${PCL_INCLUDE_DIRS})
 target_link_libraries(voxel_count accumulator_core ${PCL_LIBRARIES})
 
 install(TARGETS accumulator voxel_count DESTINATION lib/${PROJECT_NAME})
-
-if(BUILD_TESTING)
-  find_package(ament_cmake_gtest REQUIRED)
-  # A test links the core instead of compiling its sources again, e.g.:
-  # ament_add_gtest(test_voxel_map test/voxel_map.cpp)
-  # target_link_libraries(test_voxel_map accumulator_core)
-endif()
 
 ament_package()

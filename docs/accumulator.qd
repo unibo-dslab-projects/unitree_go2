@@ -65,23 +65,24 @@ for example `~/maps/2026-10-19T14:35:23/`.
 
 ### The code in one picture
 
-The code is split in three parts, so that the maths does not need ROS and a test does not need PCL.
+The code is split in a core and a shell, as in `preprocessor`. The core (`core/`) is the maths and
+needs neither ROS nor PCL. The shell (`shell/`) talks to the disk (`shell/io/`) and to ROS (`shell/ros/`).
 An arrow means "uses".
 
 .mermaid
     flowchart TB
       subgraph CORE["accumulator_core: plain C++"]
-        vm["voxel_map: VoxelMap, Point"]
-        tr["trajectory: Trajectory, Pose"]
+        vm["core/voxel_map: VoxelMap, Point"]
+        tr["core/trajectory: Trajectory, Pose"]
       end
       subgraph IO["accumulator_io: needs PCL"]
-        mio["map_io: make_run_folder, save_pcd, save_tum"]
+        mio["shell/io/map_io: make_run_folder, save_pcd, save_tum"]
       end
-      subgraph EXE["executable accumulator: needs ROS"]
-        main["main: spin, then save_at_exit"]
-        node["node: AccumulatorNode"]
-        cm["cloud_msg: from_message, to_message"]
+      subgraph ROS["accumulator_ros: needs ROS"]
+        node["shell/ros/node: AccumulatorNode"]
+        cm["shell/ros/messages: from_message, to_message"]
       end
+      main["main: spin, then save_at_exit"]
       tool["voxel_count: offline check"]
       main --> node
       node --> cm
@@ -119,7 +120,7 @@ line and exit code 1.
     sequenceDiagram
       participant P as Point-LIO
       participant N as on_cloud
-      participant C as cloud_msg
+      participant C as shell/ros/messages
       participant V as VoxelMap
       P->>N: /cloud_registered
       N->>C: from_message(message)
@@ -229,7 +230,7 @@ the viewer never has a hole between the snapshot and the next delta.
       participant U as you
       participant X as main
       participant N as AccumulatorNode
-      participant M as map_io
+      participant M as shell/io/map_io
       U->>X: Ctrl-C
       X->>X: spin returns
       X->>N: save_at_exit
@@ -263,11 +264,11 @@ logged and does not crash the node.
 | File | Does |
 |---|---|
 | `main` | Starts the node, spins, then calls `save_at_exit` |
-| `node` | The two callbacks, the delta timer, the `get_map` service, the save at exit |
-| `cloud_msg` | `PointCloud2` message to a list of `Point` and back |
-| `voxel_map` | `Point`, `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `insert`, `take_changed_voxels`, `all` |
-| `trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
-| `map_io` | The run folder name, the PCD writer, the TUM writer |
+| `shell/ros/node` | The two callbacks, the delta timer, the `get_map` service, the save at exit |
+| `shell/ros/messages` | `PointCloud2` message to a list of `Point` and back |
+| `core/voxel_map` | `Point`, `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `insert`, `take_changed_voxels`, `all` |
+| `core/trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
+| `shell/io/map_io` | The run folder name, the PCD writer, the TUM writer |
 | `voxel_count` | Offline check of a PCD file, not part of the node |
 
 The message types are in the small package `accumulator_msgs`: `MapDelta.msg` (header, `run_id`, `seq`,
@@ -341,8 +342,8 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 
 ## Known gaps
 
-- **No unit tests.** `VoxelMap`, `Trajectory` and `map_io` are plain C++ and easy to test. The CMake
-  file has the lines ready but commented out. The only checks are the bag replay and `voxel_count`.
+- **No unit tests.** `VoxelMap`, `Trajectory` and `map_io` are plain C++ and easy to test. The only
+  checks are the bag replay and `voxel_count`.
 - **Nothing is ever removed.** A person who walks through the scene leaves cubes that stay in the
   map, with a low `num_scan_seen`: dropping them is up to the consumer. Point-LIO has no loop
   closing either, so drift is not corrected later, and the mean of a cube seen on two passes that
