@@ -1,4 +1,4 @@
-#include "accumulator/trajectory.hpp"
+#include "accumulator/core/trajectory.hpp"
 
 #include <iomanip>
 

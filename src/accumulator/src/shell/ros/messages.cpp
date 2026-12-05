@@ -1,4 +1,4 @@
-#include "accumulator/cloud_msg.hpp"
+#include "accumulator/shell/ros/messages.hpp"
 
 #include <cstdint>
 #include <stdexcept>

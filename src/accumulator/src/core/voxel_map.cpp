@@ -1,4 +1,4 @@
-#include "accumulator/voxel_map.hpp"
+#include "accumulator/core/voxel_map.hpp"
 
 #include <cmath>
 #include <limits>
@@ -40,7 +40,7 @@ namespace accumulator {
 
     std::size_t VoxelKeyHash::operator()(const VoxelKey &key) const
     {
-        // cast necessary cause multiplying signed numbers can overflow
+        // cast necessary because multiplying signed numbers can overflow
         // also called 'spatial hashing'
         return (static_cast<std::size_t>(key.x) * kPrimeX) ^ static_cast<std::size_t>(key.y) * kPrimeY ^
                static_cast<std::size_t>(key.z) * kPrimeZ;
@@ -118,7 +118,7 @@ namespace accumulator {
 
     VoxelKey VoxelMap::key_of(const Point &point) const
     {
-        // floor cause a cast rounds toward 0, so -0.03 and +0.03 both map to 0
+        // floor because a cast rounds toward 0, so -0.03 and +0.03 both map to 0
         // floor puts -0.03 to -1
         return VoxelKey{
             static_cast<std::int32_t>(std::floor(point.x / voxel_size_)),
