@@ -22,13 +22,39 @@ namespace accumulator {
             return descriptor;
         }
 
-        double declare_rate(rclcpp::Node &node, const std::string &name, double default_value)
+        /// Declares a parameter that has no default: the value must come from a parameter file.
+        /// Throws std::invalid_argument naming the key when it is missing or has another type
+        /// (an integer such as `2` where a double is expected counts as another type).
+        template <typename T> T declare_required(rclcpp::Node &node, const std::string &name)
         {
-            const double rate = node.declare_parameter<double>(name, default_value, read_only());
+            const rclcpp::ParameterValue value = node.declare_parameter(name, rclcpp::ParameterValue{}, read_only());
+            if (value.get_type() == rclcpp::ParameterType::PARAMETER_NOT_SET) {
+                throw std::invalid_argument(name + " is missing from the parameter files");
+            }
+            try {
+                return value.get<T>();
+            } catch (const rclcpp::ParameterTypeException &error) {
+                throw std::invalid_argument(name + ": " + error.what());
+            }
+        }
+
+        double declare_rate(rclcpp::Node &node, const std::string &name)
+        {
+            const double rate = declare_required<double>(node, name);
             if (rate <= 0.0) {
-                throw std::invalid_argument("Rate must be positive");
+                throw std::invalid_argument(name + " must be positive");
             }
             return rate;
+        }
+
+        // checked at start-up: an empty folder would lose the map only at Ctrl-C
+        std::string declare_output_dir(rclcpp::Node &node)
+        {
+            std::string output_dir = declare_required<std::string>(node, "output_dir");
+            if (output_dir.empty()) {
+                throw std::invalid_argument("output_dir must not be empty");
+            }
+            return output_dir;
         }
 
         std::chrono::nanoseconds period_of(double rate_hz)
@@ -43,11 +69,10 @@ namespace accumulator {
     }  // namespace
 
     AccumulatorNode::AccumulatorNode()
-        : Node("accumulator"),
-          map_(declare_parameter<double>("voxel_size", 0.05, read_only()))  // no default constructor
+        : Node("accumulator"), map_(declare_required<double>(*this, "voxel_size"))  // no default constructor
     {
-        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz", 2.0);
-        output_dir_ = declare_parameter<std::string>("output_dir", "", read_only());
+        const double delta_rate_hz = declare_rate(*this, "delta_rate_hz");
+        output_dir_ = declare_output_dir(*this);
 
         run_id_ = std::random_device{}();
 
@@ -170,10 +195,6 @@ namespace accumulator {
 
     void AccumulatorNode::save_map()
     {
-        if (output_dir_.empty()) {
-            throw std::runtime_error("output_dir is not set");
-        }
-
         const std::filesystem::path folder = make_run_folder(output_dir_, first_stamp_ns_);
         save_pcd(folder / "map.pcd", map_.all());
         save_tum(folder / "trajectory.tum", trajectory_);

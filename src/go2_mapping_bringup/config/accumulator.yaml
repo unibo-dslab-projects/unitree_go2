@@ -1,6 +1,7 @@
 # Parameters of accumulator. The top key must match the node name set in
 # stack.launch.py (accumulator): a different name makes ROS ignore the
-# whole file without an error. output_dir is set by the launch file (it needs
+# whole file, and the node stops on the first missing parameter. Every
+# parameter is required. output_dir is set by the launch file (it needs
 # the home folder of the machine that runs the node).
 accumulator:
   ros__parameters:
