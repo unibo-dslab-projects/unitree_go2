@@ -95,7 +95,7 @@ namespace accumulator {
             return;
         }
 
-        const std::size_t added = map_.insert(points, ++scans_received_);
+        const std::size_t added = map_.add_scan(points);
         newest_stamp_ = message->header.stamp;
 
         RCLCPP_INFO_THROTTLE(
@@ -122,8 +122,8 @@ namespace accumulator {
 
     void AccumulatorNode::publish_delta()
     {
-        std::vector<Point> points = map_.take_changed_voxels();
-        if (points.empty()) {
+        const std::vector<Voxel> voxels = map_.take_changed_voxels();
+        if (voxels.empty()) {
             return;
         }
         std_msgs::msg::Header header;
@@ -134,7 +134,7 @@ namespace accumulator {
         delta.header = header;
         delta.run_id = run_id_;
         delta.seq = ++seq_;
-        delta.points = to_message(points, header);
+        delta.points = to_message(voxels, header);
         delta_pub_->publish(delta);
     }
 

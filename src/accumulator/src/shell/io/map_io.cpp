@@ -10,8 +10,8 @@
 #include <pcl/register_point_struct.h>
 
 POINT_CLOUD_REGISTER_POINT_STRUCT(
-    accumulator::Point,
-    (float, x, x)(float, y, y)(float, z, z)(float, intensity, intensity)(std::uint32_t, num_scan_seen, num_scan_seen))
+    accumulator::Voxel, (float, mean.x, x)(float, mean.y, y)(float, mean.z, z)(float, mean.intensity, intensity)(
+                            std::uint32_t, num_scan_seen, num_scan_seen))
 
 namespace accumulator {
     namespace {
@@ -42,10 +42,10 @@ namespace accumulator {
         return run_folder;
     }
 
-    void save_pcd(const std::filesystem::path &file, const std::vector<Point> &points)
+    void save_pcd(const std::filesystem::path &file, const std::vector<Voxel> &voxels)
     {
-        pcl::PointCloud<Point> cloud;
-        cloud.points.assign(points.begin(), points.end());
+        pcl::PointCloud<Voxel> cloud;
+        cloud.points.assign(voxels.begin(), voxels.end());
         cloud.width = static_cast<std::uint32_t>(cloud.points.size());
         cloud.height = 1;
 

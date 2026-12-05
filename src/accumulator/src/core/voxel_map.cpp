@@ -11,9 +11,17 @@ namespace accumulator {
         constexpr std::size_t kPrimeY = 19349663;
         constexpr std::size_t kPrimeZ = 83492791;
 
-        bool is_finite(const Point &point)
+        Voxel voxel_of(const VoxelStatistics &statistics)
         {
-            return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
+            const double point_count = statistics.point_count;
+            // safe only while Point is float: the mean of floats in one cube rounds back into it
+            const Point mean{
+                static_cast<float>(statistics.sum_x / point_count),
+                static_cast<float>(statistics.sum_y / point_count),
+                static_cast<float>(statistics.sum_z / point_count),
+                static_cast<float>(statistics.sum_intensity / point_count),
+            };
+            return Voxel{mean, statistics.num_scan_seen};
         }
     }  // namespace
 
@@ -37,13 +45,11 @@ namespace accumulator {
         }
     }
 
-    std::size_t VoxelMap::insert(const std::vector<Point> &points, std::uint64_t scan_index)
+    std::size_t VoxelMap::add_scan(const std::vector<Point> &points)
     {
+        ++scans_added_;
         std::size_t new_voxel_count = 0;
         for (const auto &point : points) {
-            if (!is_finite(point)) {
-                continue;
-            }
             const VoxelKey key = key_of(point);
             const auto [entry, is_new] = voxels_.try_emplace(key);
             VoxelStatistics &statistics = entry->second;
@@ -56,8 +62,9 @@ namespace accumulator {
             // every point moves the mean, so the cube goes out with the next delta
             mark_pending(key, statistics);
 
-            if (is_new || statistics.last_scan_index != scan_index) {
-                statistics.last_scan_index = scan_index;
+            // scans are numbered from 1, so a new cube (0) always counts this one
+            if (statistics.last_scan_number != scans_added_) {
+                statistics.last_scan_number = scans_added_;
                 ++statistics.num_scan_seen;
             }
             if (is_new) {
@@ -67,27 +74,27 @@ namespace accumulator {
         return new_voxel_count;
     }
 
-    std::vector<Point> VoxelMap::take_changed_voxels()
+    std::vector<Voxel> VoxelMap::take_changed_voxels()
     {
-        std::vector<Point> changed;
+        std::vector<Voxel> changed;
         changed.reserve(pending_.size());
         for (const VoxelKey &key : pending_) {
             VoxelStatistics &statistics = voxels_.at(key);
             statistics.is_pending = false;
-            changed.push_back(mean_of(statistics));
+            changed.push_back(voxel_of(statistics));
         }
         pending_.clear();
         return changed;
     }
 
-    std::vector<Point> VoxelMap::all() const
+    std::vector<Voxel> VoxelMap::all() const
     {
-        std::vector<Point> all_points;
-        all_points.reserve(voxels_.size());
-        for (const auto &[key, statistics] : voxels_) {
-            all_points.push_back(mean_of(statistics));
+        std::vector<Voxel> all_voxels;
+        all_voxels.reserve(voxels_.size());
+        for (const auto &entry : voxels_) {
+            all_voxels.push_back(voxel_of(entry.second));
         }
-        return all_points;
+        return all_voxels;
     }
 
     std::size_t VoxelMap::size() const
@@ -109,19 +116,6 @@ namespace accumulator {
             static_cast<std::int32_t>(std::floor(point.y / voxel_size_)),
             static_cast<std::int32_t>(std::floor(point.z / voxel_size_)),
         };
-    }
-
-    Point VoxelMap::mean_of(const VoxelStatistics &statistics) const
-    {
-        const double point_count = statistics.point_count;
-        Point mean;
-        // safe only while Point is float: the mean of floats in one cube rounds back into it
-        mean.x = static_cast<float>(statistics.sum_x / point_count);
-        mean.y = static_cast<float>(statistics.sum_y / point_count);
-        mean.z = static_cast<float>(statistics.sum_z / point_count);
-        mean.intensity = static_cast<float>(statistics.sum_intensity / point_count);
-        mean.num_scan_seen = statistics.num_scan_seen;
-        return mean;
     }
 
     void VoxelMap::mark_pending(const VoxelKey &key, VoxelStatistics &statistics)

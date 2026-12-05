@@ -46,7 +46,7 @@ namespace accumulator {
             std::filesystem::create_directories(output_dir_);
             const std::filesystem::path file = output_dir_ / "map.pcd";
 
-            save_pcd(file, {Point{1.0F, 2.0F, 3.0F, 4.0F, 7}});
+            save_pcd(file, {Voxel{Point{1.0F, 2.0F, 3.0F, 4.0F}, 7}});
 
             std::ifstream in(file, std::ios::binary);
             const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());

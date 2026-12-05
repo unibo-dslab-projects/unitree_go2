@@ -72,7 +72,7 @@ An arrow means "uses".
 .mermaid
     flowchart TB
       subgraph CORE["accumulator_core: plain C++"]
-        vm["core/voxel_map: VoxelMap, Point"]
+        vm["core/voxel_map: VoxelMap, Point, Voxel"]
         tr["core/trajectory: Trajectory, Pose"]
       end
       subgraph IO["accumulator_io: needs PCL"]
@@ -119,27 +119,26 @@ line and exit code 1.
       participant V as VoxelMap
       P->>N: /cloud_registered
       N->>C: from_message(message)
-      C-->>N: list of Point x y z intensity
+      C-->>N: list of Point x y z intensity, the ones not finite dropped
       N->>N: first scan: keep frame_id and the stamp
       N->>N: later scan with another frame_id: warn and drop it
-      N->>V: insert(points, scan number)
+      N->>V: add_scan(points)
       V-->>N: how many cubes were new
       N->>N: remember the stamp of this scan
 
 A cloud that cannot be read (its data is shorter than `width * height * point_step`, or a field is
-missing) is logged and skipped. The first scan fixes the map frame and the name of the save folder.
+missing) is logged and skipped. A point that is not a number (NaN or infinity) is dropped while the
+cloud is read, as in `preprocessor`: one NaN would spoil a cube's mean for good. The first scan fixes the map frame and the name of the save folder.
 Every log line "Voxels N, added M points from cloud" comes at most every 2 s.
 
 ### The voxel map
 
-`VoxelMap::insert` does this for every point. A point that is not a number (NaN or infinity) is
-skipped.
+`VoxelMap::add_scan` takes one scan. It numbers the scan itself (1, 2, 3, ...) and does this for
+every point. It expects finite points.
 
 .mermaid
     flowchart TD
-      p["a point x, y, z"] --> f{"finite?"}
-      f -->|no| skip(["skip"])
-      f -->|yes| k["key = floor of x, y, z divided by voxel_size"]
+      p["a point x, y, z"] --> k["key = floor of x, y, z divided by voxel_size"]
       k --> sum["add x, y, z, intensity to the cube's sums; point_count + 1 (a new cube starts at 0)"]
       sum --> pend["put the key on the pending list, if not there yet"]
       pend --> s{"first point of this scan in the cube?"}
@@ -248,20 +247,23 @@ logged and does not crash the node.
       class VoxelMap
       class Trajectory
       class Point
+      class Voxel
       class VoxelKey
       class Pose
       AccumulatorNode *-- VoxelMap : map_
       AccumulatorNode *-- Trajectory : trajectory_
       VoxelMap *-- VoxelKey : many, one per cube
-      VoxelMap *-- Point : one per key
+      VoxelMap ..> Point : add_scan takes a list
+      VoxelMap ..> Voxel : take_changed_voxels and all give a list
+      Voxel *-- Point : mean
       Trajectory *-- Pose : poses_
 
 | File | Does |
 |---|---|
 | `main` | Starts the node, spins, then calls `save_at_exit` |
 | `shell/ros/node` | The two callbacks, the delta timer, the `get_map` service, the save at exit |
-| `shell/ros/messages` | `PointCloud2` message to a list of `Point` and back |
-| `core/voxel_map` | `Point`, `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `insert`, `take_changed_voxels`, `all` |
+| `shell/ros/messages` | `PointCloud2` message to a list of `Point` (points not finite dropped), and a list of `Voxel` to a message |
+| `core/voxel_map` | `Point` (goes in), `Voxel` (the mean and `num_scan_seen`, comes out), `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `add_scan`, `take_changed_voxels`, `all` |
 | `core/trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
 | `shell/io/map_io` | The run folder name, the PCD writer, the TUM writer |
 
