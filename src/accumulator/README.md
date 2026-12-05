@@ -136,7 +136,6 @@ RUN=~/Documents/Uni/thesis/maps/2026-10-19T14:35:23
 grep POINTS $RUN/map.pcd
 wc -l < $RUN/trajectory.tum
 tail -1 $RUN/trajectory.tum
-ros2 run accumulator voxel_count $RUN/map.pcd 0.05
 ```
 
 What a correct run gives (measured on 2026-10-28, body IMU, calibration from
@@ -147,7 +146,6 @@ What a correct run gives (measured on 2026-10-28, body IMU, calibration from
 | `POINTS` in `map.pcd` | about 44,700 | one point per 5 cm cube of the walk |
 | lines in `trajectory.tum` | 297 | one pose per scan Point-LIO processed |
 | last line, 2nd column (x) | 5.33 to 5.35 | Point-LIO's end of the walk; the tape says 5.40 m |
-| `voxel_count` | `Inserted N points, voxels: N, second inserted: 0`, N = `POINTS` | no two saved points share a cube, so the map has no repeats |
 | last `seq` in terminal 2 | about 150 | depends on timing; only the gaps matter |
 
 If `POINTS` is about 18,700 and x is about 7.36, Point-LIO ran with the old 0.5 filter size: check

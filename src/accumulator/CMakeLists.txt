@@ -45,11 +45,19 @@ add_executable(accumulator src/main.cpp)
 target_link_libraries(accumulator accumulator_ros)
 ament_target_dependencies(accumulator ${ros_dependencies})
 
-# Offline check of the voxel map on a PCD file, no ROS.
-add_executable(voxel_count src/voxel_count.cpp)
-target_include_directories(voxel_count PRIVATE ${PCL_INCLUDE_DIRS})
-target_link_libraries(voxel_count accumulator_core ${PCL_LIBRARIES})
+install(TARGETS accumulator DESTINATION lib/${PROJECT_NAME})
 
-install(TARGETS accumulator voxel_count DESTINATION lib/${PROJECT_NAME})
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+
+  ament_add_gtest(test_accumulator
+    test/map_io.cpp
+    test/messages.cpp
+    test/trajectory.cpp
+    test/voxel_map.cpp
+  )
+  target_link_libraries(test_accumulator accumulator_ros)
+  ament_target_dependencies(test_accumulator ${ros_dependencies})
+endif()
 
 ament_package()
