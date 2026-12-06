@@ -15,7 +15,6 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>accumulator</exec_depend>
   <exec_depend>point_lio_unilidar</exec_depend>
-  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rmw_cyclonedds_cpp</exec_depend>
   <exec_depend>vcortex_bridge</exec_depend>
 

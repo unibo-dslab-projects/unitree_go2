@@ -38,9 +38,8 @@ namespace vcortex_bridge {
         std::string backend_host_;
         std::string backend_port_;
         std::string token_;
-        double voxel_size_;
 
-        // made once the first map names its frame: the hello needs the frame
+        // made once the first map names its frame: the hello needs it and the voxel size
         std::unique_ptr<IngestClient> client_;
         // session that has the map; deltas and poses go only to it
         std::uint64_t synced_session_ = 0;

@@ -175,6 +175,7 @@ namespace accumulator {
         header.frame_id = frame_id_;
         response->run_id = run_id_;
         response->seq = seq_;
+        response->voxel_size = map_.voxel_size();
         response->points = to_message(map_.all(), header);
     }
 
