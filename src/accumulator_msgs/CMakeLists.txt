@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.5)
 project(accumulator_msgs)
 
+# no build type means -O0; a -DCMAKE_BUILD_TYPE given on the command line still wins
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
 # Default to C99
 if(NOT CMAKE_C_STANDARD)
   set(CMAKE_C_STANDARD 99)
