@@ -15,29 +15,29 @@ namespace {
 
 constexpr double kAngleToleranceDeg = 1e-4;  // arc cosine of rounding, see test/fitting.cpp
 
-Eigen::Matrix3d go2_lidar_to_body()
+Eigen::Matrix3d go2_lidar_to_base_link()
 {
     return (Eigen::AngleAxisd(165.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitY()) *
             Eigen::AngleAxisd(-123.0 * EIGEN_PI / 180.0, Eigen::Vector3d::UnitZ()))
         .toRotationMatrix();
 }
 
-// A room built in the body frame and seen from the tilted lidar (lidar = R^T * body): a 4 x 4 m
+// A room built in the base_link frame and seen from the tilted lidar (lidar = R^T * base_link): a 4 x 4 m
 // floor 0.39 m below the lidar (41 x 41 points) and, if asked, a wall 1.5 m ahead.
 std::vector<Eigen::Vector3d> room_in_lidar_frame(bool with_floor)
 {
-    const Eigen::Matrix3d body_to_lidar = go2_lidar_to_body().transpose();
+    const Eigen::Matrix3d base_link_to_lidar = go2_lidar_to_base_link().transpose();
     std::vector<Eigen::Vector3d> points;
     for (int i = -20; i <= 20; ++i) {
         for (int j = -20; j <= 20; ++j) {
             if (with_floor) {
-                points.push_back(body_to_lidar * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39));
+                points.push_back(base_link_to_lidar * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39));
             }
         }
     }
     for (int j = -20; j <= 20; ++j) {
         for (int k = -3; k <= 10; ++k) {
-            points.push_back(body_to_lidar * Eigen::Vector3d(1.5, 0.1 * j, 0.1 * k));
+            points.push_back(base_link_to_lidar * Eigen::Vector3d(1.5, 0.1 * j, 0.1 * k));
         }
     }
     return points;
@@ -50,8 +50,8 @@ TEST(FindFloor, FindsTheFloorUnderTheTiltedLidar)
     ASSERT_TRUE(floor.has_value());
     EXPECT_NEAR(floor->distance, 0.39, 1e-9);
     EXPECT_EQ(floor->inliers, std::size_t{41 * 41});
-    // "Up" found in the lidar frame must be +z once turned into the body frame.
-    EXPECT_LT(angle_between_directions_deg(go2_lidar_to_body() * floor->normal, Eigen::Vector3d::UnitZ()),
+    // "Up" found in the lidar frame must be +z once turned into the base_link frame.
+    EXPECT_LT(angle_between_directions_deg(go2_lidar_to_base_link() * floor->normal, Eigen::Vector3d::UnitZ()),
               kAngleToleranceDeg);
 }
 
@@ -59,13 +59,13 @@ TEST(FindFloor, FindsTheFloorUnderTheTiltedLidar)
 // seed makes RANSAC start from a different plane; the floor found must not depend on it.
 TEST(FindFloor, FindsTheSameFloorWhateverTheSeed)
 {
-    const Eigen::Matrix3d body_to_lidar = go2_lidar_to_body().transpose();
+    const Eigen::Matrix3d base_link_to_lidar = go2_lidar_to_base_link().transpose();
     std::mt19937 random(7);
     std::normal_distribution<double> noise_metres(0.0, 0.026);
     std::vector<Eigen::Vector3d> points;
     for (int i = 10; i <= 80; ++i) {
         for (int j = -30; j <= 30; ++j) {
-            points.push_back(body_to_lidar * Eigen::Vector3d(0.05 * i, 0.05 * j, -0.39 + noise_metres(random)));
+            points.push_back(base_link_to_lidar * Eigen::Vector3d(0.05 * i, 0.05 * j, -0.39 + noise_metres(random)));
         }
     }
 
@@ -75,7 +75,7 @@ TEST(FindFloor, FindsTheSameFloorWhateverTheSeed)
         const auto floor = find_floor(points, search);
 
         ASSERT_TRUE(floor.has_value());
-        EXPECT_LT(angle_between_directions_deg(go2_lidar_to_body() * floor->normal, Eigen::Vector3d::UnitZ()), 0.1)
+        EXPECT_LT(angle_between_directions_deg(go2_lidar_to_base_link() * floor->normal, Eigen::Vector3d::UnitZ()), 0.1)
             << "seed " << seed;
     }
 }
@@ -95,11 +95,11 @@ TEST(FindFloor, NeedsThreePoints)
 // metres too long: each point slides along its own ray.
 std::vector<Eigen::Vector3d> floor_with_range_offset(double offset)
 {
-    const Eigen::Matrix3d body_to_lidar = go2_lidar_to_body().transpose();
+    const Eigen::Matrix3d base_link_to_lidar = go2_lidar_to_base_link().transpose();
     std::vector<Eigen::Vector3d> points;
     for (int i = -20; i <= 20; ++i) {
         for (int j = -20; j <= 20; ++j) {
-            const Eigen::Vector3d point = body_to_lidar * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
+            const Eigen::Vector3d point = base_link_to_lidar * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
             points.push_back(point * (1.0 + offset / point.norm()));
         }
     }
@@ -110,7 +110,7 @@ std::vector<Eigen::Vector3d> floor_with_range_offset(double offset)
 Plane floor_plane(double distance)
 {
     Plane plane;
-    plane.normal = go2_lidar_to_body().transpose() * Eigen::Vector3d::UnitZ();
+    plane.normal = go2_lidar_to_base_link().transpose() * Eigen::Vector3d::UnitZ();
     plane.distance = distance;
     return plane;
 }
@@ -149,7 +149,7 @@ TEST(FitRangeOffset, IgnoresPointsOutsideTheBand)
 
 TEST(FitRangeOffset, NeedsPointsSeenAtDifferentAngles)
 {
-    const Eigen::Vector3d below = go2_lidar_to_body().transpose() * Eigen::Vector3d(0.0, 0.0, -0.39);
+    const Eigen::Vector3d below = go2_lidar_to_base_link().transpose() * Eigen::Vector3d(0.0, 0.0, -0.39);
 
     EXPECT_THROW(fit_range_offset({below, below, below}, floor_plane(0.39)), std::invalid_argument);
     EXPECT_THROW(fit_range_offset({}, floor_plane(0.39)), std::invalid_argument);

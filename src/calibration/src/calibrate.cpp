@@ -58,7 +58,7 @@ namespace calibration {
         Calibration result;
 
         // 1. lidar mount, and the floor as an independent check of it.
-        result.lidar_to_body = fit_rigid(data.lidar_points, data.body_points);
+        result.lidar_to_base_link = fit_rigid(data.lidar_points, data.base_link_points);
         result.scans = data.scans;
         const auto floor = find_floor(data.floor_points);
         if (!floor) {
@@ -78,15 +78,15 @@ namespace calibration {
             bowl_middle = *flat_floor;
             bowl_middle.distance += result.range.offset / 2.0;  // the bowl spans distance to distance + offset
         }
-        const Eigen::Vector3d floor_up_in_body = result.lidar_to_body.rotation * flat_floor->normal;
-        result.stance_tilt_deg = angle_between_directions_deg(floor_up_in_body, Eigen::Vector3d::UnitZ());
+        const Eigen::Vector3d floor_up_in_base_link = result.lidar_to_base_link.rotation * flat_floor->normal;
+        result.stance_tilt_deg = angle_between_directions_deg(floor_up_in_base_link, Eigen::Vector3d::UnitZ());
 
         // 2. Body IMU, robot still. A scale and not a bias: standing still shows only the reading
         // along gravity, which cannot tell the two apart, and Point-LIO's own acc_norm is a scale too.
         result.body_gyro_bias = mean_and_std(data.still_body_gyro);
         result.body_accel = mean_and_std(data.still_body_accel);
         result.accel_scale = kGravity / result.body_accel.mean.norm();
-        result.floor_gravity_tilt_deg = angle_between_directions_deg(floor_up_in_body, result.body_accel.mean);
+        result.floor_gravity_tilt_deg = angle_between_directions_deg(floor_up_in_base_link, result.body_accel.mean);
 
         // 3. Checks.
         result.checks = {
@@ -95,8 +95,10 @@ namespace calibration {
                 limits.max_still_noise),
             at_most("body accel_scale error", std::abs(result.accel_scale - 1.0), limits.max_accel_scale_error),
             at_least(
-                "matched lidar points", static_cast<double>(result.lidar_to_body.samples), limits.min_matched_points),
-            at_most("lidar_to_body error rms, mm", result.lidar_to_body.rms * 1000.0, limits.max_mount_error_mm),
+                "matched lidar points", static_cast<double>(result.lidar_to_base_link.samples),
+                limits.min_matched_points),
+            at_most(
+                "lidar_to_base_link error rms, mm", result.lidar_to_base_link.rms * 1000.0, limits.max_mount_error_mm),
             at_most("floor against gravity, deg", result.floor_gravity_tilt_deg, limits.max_floor_gravity_tilt_deg),
         };
         return result;

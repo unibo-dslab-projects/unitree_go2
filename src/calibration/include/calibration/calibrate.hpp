@@ -13,9 +13,10 @@ namespace calibration {
     // quality limits. A result outside its limit fails its check, and a failed calibration writes
     // no parameter file. Defaults: the measured values (in brackets) with a margin.
     struct Limits {
-        double min_matched_points = 1000.0;       // lidar points paired with their copy (140000 to 160000)
-        double max_mount_error_mm = 1.0;          // lidar_to_body error rms: the firmware's own copy (0.000)
-        double max_floor_gravity_tilt_deg = 1.1;  // floor normal after lidar_to_body against gravity (0.34 to 0.69)
+        double min_matched_points = 1000.0;  // lidar points paired with their copy (140000 to 160000)
+        double max_mount_error_mm = 1.0;     // lidar_to_base_link error rms: the firmware's own copy (0.000)
+        double max_floor_gravity_tilt_deg =
+            1.1;                             // floor normal after lidar_to_base_link against gravity (0.34 to 0.69)
         double max_still_noise = 0.02;       // stillness: largest std of the body gyroscope, rad/s (0.008 to 0.010)
         double max_accel_scale_error = 0.1;  // |accel_scale - 1| of the body IMU (0.04)
     };
@@ -35,19 +36,19 @@ namespace calibration {
     };
 
     struct Calibration {
-        // lidar mount, robot still: /utlidar/cloud against /utlidar/cloud_base. p_body = R p_lidar + t.
-        RigidFit lidar_to_body;
+        // lidar mount, robot still: /utlidar/cloud against /utlidar/cloud_base. p_base_link = R p_lidar + t.
+        RigidFit lidar_to_base_link;
         std::size_t scans = 0;
         Plane floor;                   // lidar frame, found with the range offset still in it
-        double stance_tilt_deg = 0.0;  // floor normal after lidar_to_body, against +z
+        double stance_tilt_deg = 0.0;  // floor normal after lidar_to_base_link, against +z
         RangeOffset range;             // lidar range error, from the bending of the floor
 
         // body IMU of /sportmodestate, robot still: the IMU preprocessor gives Point-LIO. Its
-        // axes are the body axes, so it needs no rotation.
+        // axes are the base_link axes, so it needs no rotation.
         VectorStats body_gyro_bias;  // rad/s
         VectorStats body_accel;      // m/s^2: gravity's reaction, plus the robot's stance tilt
         double accel_scale = 1.0;    // kGravity / |body_accel.mean|
-        // floor normal after lidar_to_body, against body_accel.mean: the tilt the map floor starts
+        // floor normal after lidar_to_base_link, against body_accel.mean: the tilt the map floor starts
         // with, since Point-LIO levels the map by this gravity
         double floor_gravity_tilt_deg = 0.0;
 

@@ -1,7 +1,7 @@
 # calibration
 
 A robot with a lidar and an IMU stands still for about 30 s. This package listens to both sensors in
-that time. It measures where the lidar sits on the body, how far off the IMU reads, and how much too
+that time. It measures where the lidar sits on the robot, how far off the IMU reads, and how much too
 long the lidar measures every distance. It writes the result as a ROS 2 parameter file for the node
 that prepares the lidar and the IMU for mapping (`preprocessor`). If one result fails its check,
 it writes nothing, so a bad calibration never reaches a map.
@@ -16,7 +16,7 @@ Written to the file:
 
 | Value | Meaning | Unit |
 |---|---|---|
-| `lidar_to_body.rotation`, `.translation` | Where the lidar sits on the body: `p_body = R * p_lidar + t` | 3x3 row-major, metres |
+| `lidar_to_base_link.rotation`, `.translation` | Where the lidar sits on the robot: `p_base_link = R * p_lidar + t` | 3x3 row-major, metres |
 | `body_imu.gyro_bias` | What the body gyroscope reads while still; subtract it | rad/s |
 | `body_imu.accel_scale` | Multiply the body accelerometer by it, so the still reading is 9.81 | none |
 | `range_offset` | How much too long the lidar measures every distance; shorten every ray by it | metres |
@@ -27,9 +27,9 @@ Only in the report, to accept or refuse the file:
 |---|---|---|
 | Stillness | largest std of the body gyroscope at most 0.02 rad/s | `gyro_bias` |
 | Accelerometer scale | `accel_scale` at most 0.1 away from 1 | `accel_scale` |
-| Matched lidar points | at least 1000 | `lidar_to_body` |
-| Mount fit error | rms at most 1 mm | `lidar_to_body` |
-| Floor against gravity | the floor the lidar sees and the gravity the IMU feels at most 1.1 deg apart | `lidar_to_body` |
+| Matched lidar points | at least 1000 | `lidar_to_base_link` |
+| Mount fit error | rms at most 1 mm | `lidar_to_base_link` |
+| Floor against gravity | the floor the lidar sees and the gravity the IMU feels at most 1.1 deg apart | `lidar_to_base_link` |
 
 The report also shows the **stance tilt**, how the body leans on the floor. It changes every time
 the robot stands up and is never a check.
@@ -48,8 +48,8 @@ Four topics. The names are parameters; the defaults are below.
 | Topic | Type | Frame | What it gives |
 |---|---|---|---|
 | `/utlidar/cloud` | `sensor_msgs/PointCloud2` | lidar | the raw scans, with the floor under the robot |
-| `/utlidar/cloud_base` | `sensor_msgs/PointCloud2` | body | the same scans, copied into the body frame by the lidar driver, same stamp |
-| `/sportmodestate` | `unitree_go/msg/SportModeState` | body | `imu_state`: gyroscope and accelerometer in body axes |
+| `/utlidar/cloud_base` | `sensor_msgs/PointCloud2` | `base_link` | the same scans, copied into the `base_link` frame by the lidar driver, same stamp |
+| `/sportmodestate` | `unitree_go/msg/SportModeState` | `base_link` | `imu_state`: gyroscope and accelerometer in `base_link` axes |
 | `/calibration/phase` | `std_msgs/String` | - | published by the live run (`waiting`, `still`, `stopping`); needed in a bag |
 
 - Both clouds need the point fields `x y z intensity time` (float) and `ring` (uint16). A point
@@ -101,7 +101,7 @@ All are ROS parameters (`-p name:=value`, or `--params-file`).
 | `node_name` | `preprocessor` | the node the file is for (its top-level key) |
 | `max_scans` | 100 | matched scans kept |
 | `still_s` | 30 | live only: seconds of the still phase (10 to 300) |
-| `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | lidar cloud, its body-frame copy |
+| `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | lidar cloud, its `base_link`-frame copy |
 | `topics.body_state`, `topics.phase` | `/sportmodestate`, `/calibration/phase` | body IMU, phase name |
 | `limits.min_matched_points` | 1000 | see the checks above |
 | `limits.max_mount_error_mm` | 1.0 | |
@@ -116,10 +116,10 @@ A real file, from a 30 s recording. The report sits on top as comments, then the
 ```yaml
 # Calibration for preprocessor, written by calibration on 2026-11-30 17:49:16 CET
 # from bags/2026-10-19_calibration_03.
-# Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.
-# body_imu is the IMU of /sportmodestate, already in body axes.
+# Convention: p_base_link = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.
+# body_imu is the IMU of /sportmodestate, already in `base_link` axes.
 #
-# lidar_to_body: 100 scans, 155623 matched points, error rms 0.000 mm, max 0.002 mm
+# lidar_to_base_link: 100 scans, 155623 matched points, error rms 0.000 mm, max 0.002 mm
 # floor: stance tilt 1.02 deg, against gravity 0.53 deg, lidar 0.324 m above it
 # range_offset: 0.101 m (every lidar range reads this much too long), fit residual 24.1 mm over 317867 floor points
 # body_imu gyro_bias: 8920 samples, mean [-0.009673, 0.010801, -0.004089] rad/s, noise std [0.010414, 0.008681, 0.006510] rad/s
@@ -128,11 +128,11 @@ A real file, from a 30 s recording. The report sits on top as comments, then the
 #   PASS stillness (body gyroscope std), rad/s: 0.0104144 (at most 0.02)
 #   PASS body accel_scale error: 0.0384726 (at most 0.1)
 #   PASS matched lidar points: 155623 (at least 1000)
-#   PASS lidar_to_body error rms, mm: 0.000165 (at most 1)
+#   PASS lidar_to_base_link error rms, mm: 0.000165 (at most 1)
 #   PASS floor against gravity, deg: 0.526255 (at most 1.1)
 preprocessor:
   ros__parameters:
-    lidar_to_body:
+    lidar_to_base_link:
       rotation: [0.526113914, -0.810135808, 0.258619648, -0.838668165, -0.544642735, 0.000001580, 0.140854032, -0.216896897, -0.965979233]
       translation: [0.282160, 0.000000, -0.000000]
     body_imu:

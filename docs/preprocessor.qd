@@ -3,13 +3,13 @@
 # preprocessor
 
 `preprocessor` turns the raw Go2 lidar cloud and body IMU into what Point-LIO expects: both in
-the body frame (called `base_link` in the messages), corrected with the numbers from `calibration`.
+the `base_link` frame, corrected with the numbers from `calibration`.
 
 **What.** One ROS 2 node (`ros2 run preprocessor preprocessor`). It runs while you map. It
 listens to the raw lidar cloud and to the robot state, fixes both with the calibration file, and
 publishes two clean topics for Point-LIO:
 
-- the cloud, moved into the body frame, with the ranges shortened and the robot's own points removed;
+- the cloud, moved into the `base_link` frame, with the ranges shortened and the robot's own points removed;
 - the body IMU, with the gyroscope bias removed and the accelerometer scaled to 9.81.
 
 **Why.** Point-LIO builds the map from a cloud and an IMU. They must share one frame and tell the
@@ -40,7 +40,7 @@ starts it.
       pre -->|"/preprocessor/cloud"| lio[Point-LIO]
       pre -->|"/preprocessor/imu"| lio
 
-The measured numbers (`lidar_to_body`, `body_imu`, `range_offset`) come from the
+The measured numbers (`lidar_to_base_link`, `body_imu`, `range_offset`) come from the
 [calibration](./calibration.qd) file. The robot box is written by hand in `preprocessor.yaml`.
 The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic.
 
@@ -50,8 +50,8 @@ The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic
 |---|---|---|
 | Cloud, points not finite | Drops a point whose x, y or z is NaN or infinite, as `calibration` does | none |
 | Cloud, every range | Moves each point back towards the lidar. A point closer than the offset is dropped | `range_offset` |
-| Cloud, every point | Turns it from the lidar frame into the body frame: `p_body = R * p_lidar + t` | `lidar_to_body.*` |
-| Cloud, robot's own points | Drops the points inside a box around the robot's back (body frame) | `robot_box.*` |
+| Cloud, every point | Turns it from the lidar frame into the `base_link` frame: `p_base_link = R * p_lidar + t` | `lidar_to_base_link.*` |
+| Cloud, robot's own points | Drops the points inside a box around the robot's back (`base_link` frame) | `robot_box.*` |
 | IMU, gyroscope | Subtracts the still bias | `body_imu.gyro_bias.*` |
 | IMU, accelerometer | Multiplies by the scale that makes a still reading 9.81 | `body_imu.accel_scale` |
 | IMU, repeated samples | Drops a sample whose stamp is not newer than the last one | none |
@@ -95,7 +95,7 @@ core types and back. An arrow means "uses".
         conv["shell/ros/messages: from_message, to_message"]
       end
       subgraph CORE["preprocessor_core: no ROS"]
-        rob["core/preprocess: shorten_ranges, lidar_to_body, remove_robot_points, preprocess_cloud"]
+        rob["core/preprocess: shorten_ranges, lidar_to_base_link, remove_robot_points, preprocess_cloud"]
         imu["core/imu: ImuSample, ImuCalibration, correct"]
         cal["core/calibration: rotation_from_parameter, vector_from_parameter"]
         sch["core/cloud: Point, Box"]
@@ -127,7 +127,7 @@ message types. The required parameter `robot` picks the class at start-up; `go2`
         repeat["drop repeated IMU samples"]
       end
       subgraph GEN["any robot (core/)"]
-        cloud["preprocess_cloud: range offset, lidar to body, robot box"]
+        cloud["preprocess_cloud: range offset, lidar to base_link, robot box"]
         correct["correct: gyro bias, accel scale"]
       end
       topics -->|"list of Point"| cloud
@@ -155,7 +155,7 @@ A test that keeps its own list (no `std::move`) gets a copy, and its list stays 
 .mermaid
     flowchart TB
       m["from_message: a new list, about 4100 points"] -->|std::move| s["shorten_ranges"]
-      s -->|"same list"| l["lidar_to_body"]
+      s -->|"same list"| l["lidar_to_base_link"]
       l -->|"same list"| r["remove_robot_points"]
       r -->|"same list"| t["to_message"]
 
@@ -178,7 +178,7 @@ The node reads every setting once, when it starts. All of them are read-only par
       N->>R: declare robot (go2)
       N->>I: get_robot_input_by_type("go2")
       N->>R: declare robot_box.* (6 values)
-      N->>R: declare lidar_to_body.rotation (9) and translation (3)
+      N->>R: declare lidar_to_base_link.rotation (9) and translation (3)
       N->>C: rotation_from_parameter(9 values)
       C-->>N: a rotation matrix, or an error
       N->>R: declare body_imu.* and range_offset
@@ -205,15 +205,15 @@ file was applied: look for your numbers there.
       I->>V: from_message(message)
       V-->>I: list of Point, lidar frame
       I->>N: on_cloud(points, header of the message)
-      N->>U: preprocess_cloud(std::move(points), lidar_to_body, robot_box, range_offset)
+      N->>U: preprocess_cloud(std::move(points), lidar_to_base_link, robot_box, range_offset)
       U->>U: 1 shorten_ranges
-      U->>U: 2 lidar_to_body
+      U->>U: 2 lidar_to_base_link
       U->>U: 3 remove_robot_points
-      U-->>N: list of Point, body frame
+      U-->>N: list of Point, base_link frame
       N->>V: to_message(points, header of the input, frame base_link)
       N->>P: /preprocessor/cloud
 
-The order matters. The robot box is written in the body frame, so the points are turned **before**
+The order matters. The robot box is written in the `base_link` frame, so the points are turned **before**
 the box is applied. The ranges are shortened first because the offset belongs to the lidar: it is
 measured along each ray from the lidar's centre. A cloud that cannot be read (data shorter than its
 declared size, or a missing field) is logged and skipped by `Go2Input`, and never reaches the node.
@@ -228,11 +228,11 @@ name, not by position.
 |---|---|---|---|---|---|---|
 | Offset in bytes | 0 | 4 | 8 | 12 | 16 | 18 |
 
-**Example.** Real run of the actual code, with the calibration of 2026-10-19 (`lidar_to_body` and
+**Example.** Real run of the actual code, with the calibration of 2026-10-19 (`lidar_to_base_link` and
 `range_offset` 0.1129 m). The points are made up: they were computed back from a known place in the
-body frame, with every range 0.1129 m too long, the way the lidar reads them.
+`base_link` frame, with every range 0.1129 m too long, the way the lidar reads them.
 
-| Point | True place in the body frame | What the lidar reads (lidar frame) | Without `range_offset` | With `range_offset` 0.1129 |
+| Point | True place in the `base_link` frame | What the lidar reads (lidar frame) | Without `range_offset` | With `range_offset` 0.1129 |
 |---|---|---|---|---|
 | wall | (2.000, 0.500, -0.100) | (0.500, -1.746, 0.575), 1.905 m | (2.108, 0.532, -0.106) | (2.000, 0.500, -0.100) |
 | floor | (0.800, -0.200, -0.320) | (0.465, -0.284, 0.521), 0.754 m | (0.891, -0.235, -0.376) | (0.800, -0.200, -0.320) |
@@ -291,7 +291,7 @@ parts grow by the same factor, because it is a scale and not a bias.
 | `shell/ros/robot_input` | `RobotInput`, and `get_robot_input_by_type`, which turns the `robot` parameter into one |
 | `shell/ros/go2_input` | `Go2Input`: the Go2 topics, `SportModeState` to `ImuSample`, repeated samples dropped |
 | `shell/ros/messages` | `PointCloud2` message to a list of `Point` and back; the caller gives the output header |
-| `core/preprocess` | `shorten_ranges`, `lidar_to_body`, `remove_robot_points`, `preprocess_cloud` |
+| `core/preprocess` | `shorten_ranges`, `lidar_to_base_link`, `remove_robot_points`, `preprocess_cloud` |
 | `core/imu` | `ImuSample`, `ImuCalibration` and `correct` |
 | `core/calibration` | Turns the parameter numbers into a rotation and a vector, and checks them |
 | `core/cloud` | `Point` and `Box` (`contains` uses strict limits) |
@@ -304,12 +304,12 @@ come from `go2_mapping_bringup/config/preprocessor.yaml`, the rest from the cali
 | Parameter | Meaning |
 |---|---|
 | `robot` | which robot the readings come from. Only `go2` |
-| `lidar_to_body.rotation` | 9 numbers, row-major. Must be a rotation |
-| `lidar_to_body.translation` | m, 3 numbers |
+| `lidar_to_base_link.rotation` | 9 numbers, row-major. Must be a rotation |
+| `lidar_to_base_link.translation` | m, 3 numbers |
 | `body_imu.gyro_bias.x`, `.y`, `.z` | rad/s, subtracted from the gyroscope |
 | `body_imu.accel_scale` | multiplies the accelerometer |
 | `range_offset` | m, subtracted from every lidar range |
-| `robot_box.min_x`, `max_x` | m, body frame |
+| `robot_box.min_x`, `max_x` | m, `base_link` frame |
 | `robot_box.min_y`, `max_y` | m |
 | `robot_box.min_z`, `max_z` | m |
 
@@ -355,7 +355,7 @@ in order), `imu`.
 
 ## Known gaps
 
-- **The box is still CMU's.** `robot_box` was made for CMU's `lidar_to_body` translation
+- **The box is still CMU's.** `robot_box` was made for CMU's `lidar_to_base_link` translation
   (0, 0, -0.046825). Ours is (0.282, 0, 0). The comment in `preprocessor.yaml` says to check it in
   RViz with the real calibration. Not done yet.
 - **`core/calibration` has no unit test.** It is what stops a stretched or mirrored rotation, and

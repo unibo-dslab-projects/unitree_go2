@@ -48,9 +48,10 @@ namespace calibration {
     {
         const Calibration &c = calibration;
         std::vector<std::string> lines = {
-            "lidar_to_body: " + std::to_string(c.scans) + " scans, " + std::to_string(c.lidar_to_body.samples) +
-                " matched points, error rms " + number(c.lidar_to_body.rms * 1000.0, 3) + " mm, max " +
-                number(c.lidar_to_body.max_error * 1000.0, 3) + " mm",
+            "lidar_to_base_link: " + std::to_string(c.scans) + " scans, " +
+                std::to_string(c.lidar_to_base_link.samples) + " matched points, error rms " +
+                number(c.lidar_to_base_link.rms * 1000.0, 3) + " mm, max " +
+                number(c.lidar_to_base_link.max_error * 1000.0, 3) + " mm",
             "floor: stance tilt " + number(c.stance_tilt_deg, 2) + " deg, against gravity " +
                 number(c.floor_gravity_tilt_deg, 2) + " deg, lidar " + number(c.range.distance, 3) + " m above it",
             "range_offset: " + number(c.range.offset, 3) +
@@ -79,8 +80,8 @@ namespace calibration {
         std::ostringstream out;
         out << "# Calibration for " << node_name << ", written by calibration on " << created << "\n"
             << "# from " << source << ".\n"
-            << "# Convention: p_body = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.\n"
-            << "# body_imu is the IMU of /sportmodestate, already in body axes.\n"
+            << "# Convention: p_base_link = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.\n"
+            << "# body_imu is the IMU of /sportmodestate, already in base_link axes.\n"
             << "#\n";
         for (const std::string &line : describe(c)) {
             out << "# " << line << '\n';
@@ -88,9 +89,9 @@ namespace calibration {
 
         out << node_name << ":\n"
             << "  ros__parameters:\n"
-            << "    lidar_to_body:\n"
-            << "      rotation: " << matrix_text(c.lidar_to_body.rotation) << '\n'
-            << "      translation: " << vector_text(c.lidar_to_body.translation, 6) << '\n'
+            << "    lidar_to_base_link:\n"
+            << "      rotation: " << matrix_text(c.lidar_to_base_link.rotation) << '\n'
+            << "      translation: " << vector_text(c.lidar_to_base_link.translation, 6) << '\n'
             << "    body_imu:\n"
             << "      gyro_bias:\n"
             << "        x: " << number(c.body_gyro_bias.mean.x(), 9) << '\n'

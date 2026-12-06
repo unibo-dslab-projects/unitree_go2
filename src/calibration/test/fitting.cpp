@@ -20,9 +20,9 @@ double radians(double degrees)
     return degrees * EIGEN_PI / 180.0;
 }
 
-// The lidar-to-body rotation of our Go2, from the firmware's own transform (2026-09-28 bags):
+// The lidar-to-base_link rotation of our Go2, from the firmware's own transform (2026-09-28 bags):
 // a -123 deg turn around z, then 165 deg around y.
-Eigen::Matrix3d go2_lidar_to_body()
+Eigen::Matrix3d go2_lidar_to_base_link()
 {
     return (Eigen::AngleAxisd(radians(165.0), Eigen::Vector3d::UnitY()) *
             Eigen::AngleAxisd(radians(-123.0), Eigen::Vector3d::UnitZ()))
@@ -67,15 +67,15 @@ TEST(FitRigid, RejectsUnequalOrTooFewPairs)
     EXPECT_THROW(fit_rigid(three, two), std::invalid_argument);
 }
 
-// The firmware's transform: the rotation, and the lidar 0.282 m ahead of the body origin.
+// The firmware's transform: the rotation, and the lidar 0.282 m ahead of the base_link origin.
 TEST(FitRigid, RecoversRotationAndTranslation)
 {
     const std::vector<Eigen::Vector3d> from = spread_vectors();
     const Eigen::Vector3d translation(0.282, 0.0, 0.0);
 
-    const RigidFit fit = fit_rigid(from, transformed(from, go2_lidar_to_body(), translation));
+    const RigidFit fit = fit_rigid(from, transformed(from, go2_lidar_to_base_link(), translation));
 
-    EXPECT_LT(angle_between_deg(fit.rotation, go2_lidar_to_body()), kAngleToleranceDeg);
+    EXPECT_LT(angle_between_deg(fit.rotation, go2_lidar_to_base_link()), kAngleToleranceDeg);
     EXPECT_LT((fit.translation - translation).norm(), 1e-9);
     EXPECT_NEAR(fit.rms, 0.0, 1e-9);
     EXPECT_NEAR(fit.max_error, 0.0, 1e-9);

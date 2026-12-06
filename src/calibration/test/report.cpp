@@ -39,9 +39,9 @@ Eigen::Matrix3d quarter_turn()
 Calibration example()
 {
     Calibration c;
-    c.lidar_to_body.rotation = quarter_turn();
-    c.lidar_to_body.translation = Eigen::Vector3d(0.282, 0.0, 0.0);
-    c.lidar_to_body.samples = 151577;
+    c.lidar_to_base_link.rotation = quarter_turn();
+    c.lidar_to_base_link.translation = Eigen::Vector3d(0.282, 0.0, 0.0);
+    c.lidar_to_base_link.samples = 151577;
     c.scans = 100;
     c.range.offset = 0.128;
     c.range.distance = 0.316;
@@ -57,7 +57,7 @@ TEST(ToParameterFile, WritesEveryParameterUnderTheNode)
 {
     const std::string text = to_parameter_file(example(), "preprocessor", "a live run", kCreated);
 
-    EXPECT_TRUE(contains(text, "preprocessor:\n  ros__parameters:\n    lidar_to_body:\n"));
+    EXPECT_TRUE(contains(text, "preprocessor:\n  ros__parameters:\n    lidar_to_base_link:\n"));
     EXPECT_TRUE(contains(text, "      translation: [0.282000, 0.000000, 0.000000]\n"));
     EXPECT_TRUE(contains(text, "      accel_scale: 1.041401\n"));
     EXPECT_TRUE(contains(text, "    range_offset: 0.1280\n"));
