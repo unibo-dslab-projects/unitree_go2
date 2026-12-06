@@ -55,7 +55,7 @@ namespace calibration {
         return data_;
     }
 
-    void CalibrationBuffer::match(const std::vector<ScanPoint> &lidar, const std::vector<ScanPoint> &body)
+    void CalibrationBuffer::match(const std::vector<ScanPoint> &lidar, const std::vector<ScanPoint> &base_link)
     {
         // where each key sits in the lidar scan; -1 marks a key seen twice, which cannot be matched.
         std::map<PointKey, std::ptrdiff_t> index;
@@ -67,13 +67,13 @@ namespace calibration {
             }
         }
 
-        for (const ScanPoint &point : body) {
+        for (const ScanPoint &point : base_link) {
             const auto entry = index.find(point.key);
             if (entry == index.end() || entry->second < 0) {
                 continue;
             }
             data_.lidar_points.push_back(lidar[static_cast<std::size_t>(entry->second)].position);
-            data_.body_points.push_back(point.position);
+            data_.base_link_points.push_back(point.position);
         }
     }
 }

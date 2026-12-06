@@ -10,7 +10,7 @@ namespace calibration {
     // at the top of the parameter file.
     std::vector<std::string> describe(const Calibration &calibration);
 
-    // ROS 2 parameter file for the node `node_name`: describe() as comments, then lidar_to_body,
+    // ROS 2 parameter file for the node `node_name`: describe() as comments, then lidar_to_base_link,
     // body_imu (gyro_bias, accel_scale) and range_offset. `source` says where the data came from
     // (a bag or the live run), `created` when.
     std::string to_parameter_file(

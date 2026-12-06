@@ -9,12 +9,12 @@ and how much too long the lidar measures. It writes the result into a ROS 2 para
 **What.** One program (`ros2 run calibration calibration`). The robot stands still for 30 s while
 the program records its sensors. Nothing moves. Then it computes a few numbers:
 
-- where the lidar sits on the body, and how it is rotated;
+- where the lidar sits on the robot, and how it is rotated;
 - the bias and the scale error of the body IMU;
 - how much too long the lidar measures every distance.
 
 **Why.** Point-LIO builds the map from the lidar cloud and the IMU. Both must be in the same frame,
-the body frame, and their numbers must be right. A wrong rotation bends the whole map.
+the `base_link` frame, and their numbers must be right. A wrong rotation bends the whole map.
 
 Nothing is typed into the code. CMU's `calibrate_imu` keeps the lidar rotation of its own robot in
 the code. On our firmware that rotation is wrong by about 25 deg, and their method cannot see it.
@@ -52,9 +52,9 @@ All from the still robot.
 
 | Result | What it means | Taken from | Written to the file |
 |---|---|---|---|
-| `lidar_to_body` | Rotation and position of the lidar on the body | `/utlidar/cloud` against its body-frame copy `/utlidar/cloud_base` | yes |
-| Floor against gravity | Angle between the floor the lidar sees (after `lidar_to_body`) and the gravity the body IMU feels. This checks `lidar_to_body` by other means | The floor in the raw cloud, `/sportmodestate` | no, check only |
-| Stance tilt | Angle between the floor and body +z: how the robot happens to stand | The floor in the raw cloud | no, report only |
+| `lidar_to_base_link` | Rotation and position of the lidar on the robot | `/utlidar/cloud` against its `base_link`-frame copy `/utlidar/cloud_base` | yes |
+| Floor against gravity | Angle between the floor the lidar sees (after `lidar_to_base_link`) and the gravity the body IMU feels. This checks `lidar_to_base_link` by other means | The floor in the raw cloud, `/sportmodestate` | no, check only |
+| Stance tilt | Angle between the floor and `base_link` +z: how the robot happens to stand | The floor in the raw cloud | no, report only |
 | `range_offset` | The lidar measures every distance this much too long | How the flat floor bends into a bowl | yes |
 | `body_imu.gyro_bias` | What the body gyroscope shows when still | `/sportmodestate` | yes |
 | `body_imu.accel_scale` | `9.81` divided by what the still body accelerometer reads | `/sportmodestate` | yes |
@@ -230,7 +230,7 @@ dropped.
 `set_phase` only counts a change of name, because the live source repeats it 50 times a second.
 
 **Matching the two clouds.** The firmware publishes every scan twice: `/utlidar/cloud` in the lidar
-frame and `/utlidar/cloud_base` in the body frame. Both carry the same stamp. The copy that arrives
+frame and `/utlidar/cloud_base` in the `base_link` frame. Both carry the same stamp. The copy that arrives
 first waits in a map. When the second arrives, the points are paired by a **key** of
 `(time, intensity, ring)`:
 
@@ -240,14 +240,14 @@ first waits in a map. When the second arrives, the points are paired by a **key*
       participant B as CalibrationBuffer
       S->>B: add_scan(stamp 100, lidar frame)
       Note over B: no partner yet, keep it in waiting_lidar_
-      S->>B: add_scan(stamp 100, body frame)
+      S->>B: add_scan(stamp 100, base_link frame)
       Note over B: partner found, match() by key
-      B->>B: lidar_points and body_points get the pairs
+      B->>B: lidar_points and base_link_points get the pairs
       B->>B: floor_points get every lidar point
       B->>B: scans + 1
 
 Example, made-up numbers: the point with key `(t=0.0123, intensity=40, ring=3)` is at
-`(1.0, 0.2, -0.3)` in the lidar scan and at `(-0.3, 1.0, -0.2)` in the body scan. They become one
+`(1.0, 0.2, -0.3)` in the lidar scan and at `(-0.3, 1.0, -0.2)` in the `base_link` scan. They become one
 pair. A key that appears twice in one scan is skipped, because it cannot be told apart. The buffer
 keeps at most `max_scans` (100) matched scans. A phase change throws away scans still waiting for a
 partner.
@@ -259,17 +259,17 @@ partner.
 .mermaid
     flowchart TB
       subgraph inputs["CalibrationData"]
-        lp["lidar_points, body_points"]
+        lp["lidar_points, base_link_points"]
         fp["floor_points"]
         sbg["still_body_gyro"]
         sba["still_body_accel"]
       end
-      lp -->|"1 fit_rigid"| l2b["lidar_to_body"]
+      lp -->|"1 fit_rigid"| l2b["lidar_to_base_link"]
       fp -->|"1 find_floor"| plane["bowl plane"]
       plane -->|"1 fit_range_offset"| ro["range_offset"]
       ro -->|"1 shorten, find_floor"| flat["flat floor"]
       flat -.->|"10 rounds"| ro
-      flat --> up["floor up, body frame"]
+      flat --> up["floor up, base_link frame"]
       l2b --> up
       up --> stance["stance tilt, report only"]
       sbg -->|"2 mean_and_std"| gb["body gyro_bias"]
@@ -335,7 +335,7 @@ What both fixes bought, real, on `2026-11-30_calibration_02` with six random see
 gravity 0.65 to 1.54 deg with one refit in 3 cm; 0.50 to 0.61 deg with both fixes. The robot had
 computed 1.21 deg live on that bag and refused it.
 
-The flat floor normal is turned by `lidar_to_body` into the body frame: **floor up**. Its angle to body +z
+The flat floor normal is turned by `lidar_to_base_link` into the `base_link` frame: **floor up**. Its angle to `base_link` +z
 is the **stance tilt**, how the robot happens to stand. It changes every time the robot stands up
 (1.02 to 2.09 deg on the same robot), so it is only a report line. The real check needs gravity, so
 it comes after step 2.
@@ -374,7 +374,7 @@ Each check is one value against one limit. The defaults are what our Go2 gave, w
 | Stillness (largest std of the body gyroscope) | at most 0.02 rad/s | 0.010 |
 | Body `accel_scale` error | at most 0.1 | 0.04 |
 | Matched lidar points | at least 1000 | 151577 |
-| `lidar_to_body` error rms | at most 1 mm | 0.000 |
+| `lidar_to_base_link` error rms | at most 1 mm | 0.000 |
 | Floor against gravity | at most 1.1 deg | 0.34 to 0.69 |
 
 ### The report and the file
@@ -398,7 +398,7 @@ take `1` for an integer and `1e-05` for a string, and an array must not mix type
       class RangeOffset
       class VectorStats
       CalibrationBuffer *-- CalibrationData : fills
-      Calibration *-- RigidFit : lidar_to_body
+      Calibration *-- RigidFit : lidar_to_base_link
       Calibration *-- Plane : floor
       Calibration *-- RangeOffset : range
       Calibration *-- VectorStats : gyro bias and accel
@@ -433,7 +433,7 @@ All are ROS parameters (`-p name:=value` or `--params-file`). The defaults suit 
 | `node_name` | `preprocessor` | The node the file is for (its top-level key) |
 | `max_scans` | 100 | Matched scans kept for the lidar mount |
 | `still_s` | 30 | Live only: seconds of the still phase, 10 to 300 |
-| `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | Lidar cloud and its body-frame copy |
+| `topics.cloud`, `topics.cloud_base` | `/utlidar/cloud`, `/utlidar/cloud_base` | Lidar cloud and its `base_link`-frame copy |
 | `topics.body_state`, `topics.phase` | `/sportmodestate`, `/calibration/phase` | Body IMU, phase name |
 | `limits.*` | the table in "Checks" | `min_matched_points`, `max_mount_error_mm`, `max_floor_gravity_tilt_deg`, `max_still_noise`, `max_accel_scale_error` |
 
@@ -445,7 +445,7 @@ All are ROS parameters (`-p name:=value` or `--params-file`). The defaults suit 
 # ... the report and the checks, as comments ...
 preprocessor:
   ros__parameters:
-    lidar_to_body:
+    lidar_to_base_link:
       rotation: [9 values, row-major]
       translation: [x, y, z]
     body_imu:
@@ -454,12 +454,12 @@ preprocessor:
     range_offset: <metres>
 ```
 
-Convention: `p_body = R * p_sensor + t`, `R` row-major, body frame x forward, y left, z up. The body
-IMU needs no rotation: `/sportmodestate` already uses the body axes.
+Convention: `p_base_link = R * p_sensor + t`, `R` row-major, `base_link` frame x forward, y left, z up. The body
+IMU needs no rotation: `/sportmodestate` already uses the `base_link` axes.
 
 .mermaid
     flowchart LR
-      yaml[(calibration.yaml)] -->|"lidar_to_body"| cl["cloud: lidar frame to body frame"]
+      yaml[(calibration.yaml)] -->|"lidar_to_base_link"| cl["cloud: lidar frame to base_link frame"]
       yaml -->|"body_imu"| im["IMU: remove bias, scale accelerometer"]
       yaml -.->|"range_offset"| ro["cloud: every lidar range shortened by it"]
 
@@ -488,7 +488,7 @@ Real numbers.
 
 2026-10-13, bags `calib` and `standstill` merged with phase messages (all checks PASS):
 
-- `lidar_to_body` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm.
+- `lidar_to_base_link` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm.
 - `range_offset` 0.110 m, lidar 0.330 m above the floor.
 
 Six calibration bags, all run on 2026-11-30 with the code above. The 2026-11-30 ones: 01 and 02 on

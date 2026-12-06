@@ -49,9 +49,9 @@ TEST(CalibrationBuffer, PairsAScanWithItsCopyByKey)
     EXPECT_EQ(data.scans, 1U);
     ASSERT_EQ(data.lidar_points.size(), 2U);
     EXPECT_EQ(data.lidar_points[0].x(), 3.0);
-    EXPECT_EQ(data.body_points[0].x(), 30.0);
+    EXPECT_EQ(data.base_link_points[0].x(), 30.0);
     EXPECT_EQ(data.lidar_points[1].x(), 1.0);
-    EXPECT_EQ(data.body_points[1].x(), 10.0);
+    EXPECT_EQ(data.base_link_points[1].x(), 10.0);
     EXPECT_EQ(data.floor_points.size(), 3U);  // every point of the lidar scan
 }
 
@@ -65,7 +65,7 @@ TEST(CalibrationBuffer, TheCopyMayArriveFirst)
 
     ASSERT_EQ(buffer.data().lidar_points.size(), 1U);
     EXPECT_EQ(buffer.data().lidar_points[0].x(), 1.0);
-    EXPECT_EQ(buffer.data().body_points[0].x(), 10.0);
+    EXPECT_EQ(buffer.data().base_link_points[0].x(), 10.0);
 }
 
 TEST(CalibrationBuffer, SkipsKeysSeenTwiceInAScan)

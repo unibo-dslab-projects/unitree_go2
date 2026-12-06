@@ -31,9 +31,9 @@ TEST(ToScanPoints, ReadsPositionsAndKeys)
 TEST(ToScanPoints, EqualFieldsGiveEqualKeys)
 {
     const auto lidar = to_scan_points(go2_cloud({{1.0F, 2.0F, 3.0F, 50.0F, 7, 0.01F}}));
-    const auto body = to_scan_points(go2_cloud({{9.0F, 9.0F, 9.0F, 50.0F, 7, 0.01F}}));
+    const auto base_link = to_scan_points(go2_cloud({{9.0F, 9.0F, 9.0F, 50.0F, 7, 0.01F}}));
 
-    EXPECT_EQ(lidar[0].key, body[0].key);
+    EXPECT_EQ(lidar[0].key, base_link[0].key);
 }
 
 TEST(ToScanPoints, DropsPointsThatAreNotFinite)

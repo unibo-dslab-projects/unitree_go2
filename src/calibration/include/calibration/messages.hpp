@@ -16,7 +16,7 @@ namespace calibration {
     // rename them.
     struct Topics {
         std::string cloud = "/utlidar/cloud";            // sensor_msgs/PointCloud2, lidar frame
-        std::string cloud_base = "/utlidar/cloud_base";  // sensor_msgs/PointCloud2, the same points, body frame
+        std::string cloud_base = "/utlidar/cloud_base";  // sensor_msgs/PointCloud2, the same points, base_link frame
         std::string body_state = "/sportmodestate";      // unitree_go/SportModeState, the body IMU
         std::string phase = "/calibration/phase";        // std_msgs/String, the current phase name
     };
@@ -27,9 +27,9 @@ namespace calibration {
     // dropped. Throws std::runtime_error if the cloud lacks one of those fields.
     std::vector<ScanPoint> to_scan_points(const sensor_msgs::msg::PointCloud2 &cloud);
 
-    // The body gyroscope, rad/s, body frame.
+    // The body gyroscope, rad/s, base_link frame.
     Eigen::Vector3d body_gyro(const unitree_go::msg::SportModeState &state);
 
-    // The body accelerometer, m/s^2, body frame: about +9.4 on z when the robot stands level.
+    // The body accelerometer, m/s^2, base_link frame: about +9.4 on z when the robot stands level.
     Eigen::Vector3d body_accel(const unitree_go::msg::SportModeState &state);
 }

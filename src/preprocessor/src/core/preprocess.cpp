@@ -9,14 +9,14 @@
 #include <Eigen/Geometry>
 
 namespace preprocessor {
-    std::vector<Point> lidar_to_body(std::vector<Point> points, const Eigen::Isometry3f &transform)
+    std::vector<Point> lidar_to_base_link(std::vector<Point> points, const Eigen::Isometry3f &transform)
     {
         for (auto &point : points) {
-            const Eigen::Vector3f body = transform * Eigen::Vector3f(point.x, point.y, point.z);
+            const Eigen::Vector3f in_base_link = transform * Eigen::Vector3f(point.x, point.y, point.z);
 
-            point.x = body.x();
-            point.y = body.y();
-            point.z = body.z();
+            point.x = in_base_link.x();
+            point.y = in_base_link.y();
+            point.z = in_base_link.z();
         }
 
         return points;
@@ -55,10 +55,11 @@ namespace preprocessor {
     }
 
     std::vector<Point> preprocess_cloud(
-        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_body_transform, const Box &robot_body,
+        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link_transform, const Box &robot_body,
         float range_offset)
     {
         return remove_robot_points(
-            lidar_to_body(shorten_ranges(std::move(points), range_offset), lidar_to_body_transform), robot_body);
+            lidar_to_base_link(shorten_ranges(std::move(points), range_offset), lidar_to_base_link_transform),
+            robot_body);
     }
 }

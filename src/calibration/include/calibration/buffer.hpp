@@ -10,7 +10,7 @@
 #include <Eigen/Core>
 
 namespace calibration {
-    // time, intensity and ring of a lidar point, used as key for lidar-body match
+    // time, intensity and ring of a lidar point, used as key for lidar-base_link match
     using PointKey = std::tuple<std::uint32_t, std::uint32_t, std::uint16_t>;
 
     struct ScanPoint {
@@ -19,13 +19,13 @@ namespace calibration {
     };
 
     struct CalibrationData {
-        std::vector<Eigen::Vector3d> lidar_points;  // /utlidar/cloud points that have a copy, lidar frame
-        std::vector<Eigen::Vector3d> body_points;   // their copies in /utlidar/cloud_base, body frame
+        std::vector<Eigen::Vector3d> lidar_points;      // /utlidar/cloud points that have a copy, lidar frame
+        std::vector<Eigen::Vector3d> base_link_points;  // their copies in /utlidar/cloud_base, base_link frame
         std::vector<Eigen::Vector3d>
             floor_points;       // every point of those scans, lidar frame -> needed to find the floor
         std::size_t scans = 0;  // scans matched with their copy
-        std::vector<Eigen::Vector3d> still_body_gyro;   // /sportmodestate, body frame, rad/s
-        std::vector<Eigen::Vector3d> still_body_accel;  // /sportmodestate, body frame, m/s^2
+        std::vector<Eigen::Vector3d> still_body_gyro;   // /sportmodestate, base_link frame, rad/s
+        std::vector<Eigen::Vector3d> still_body_accel;  // /sportmodestate, base_link frame, m/s^2
     };
 
     class CalibrationBuffer {
@@ -47,7 +47,7 @@ namespace calibration {
         const CalibrationData &data() const;
 
     private:
-        void match(const std::vector<ScanPoint> &lidar, const std::vector<ScanPoint> &body);
+        void match(const std::vector<ScanPoint> &lidar, const std::vector<ScanPoint> &base_link);
 
         std::size_t max_scans_;
         std::string phase_;

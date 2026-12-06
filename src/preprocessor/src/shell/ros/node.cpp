@@ -85,8 +85,8 @@ namespace preprocessor {
         {
             SensorCalibration calibration;
 
-            calibration.lidar_to_body.linear() = declare_rotation(node, "lidar_to_body.rotation");
-            calibration.lidar_to_body.translation() = declare_vector3(node, "lidar_to_body.translation");
+            calibration.lidar_to_base_link.linear() = declare_rotation(node, "lidar_to_base_link.rotation");
+            calibration.lidar_to_base_link.translation() = declare_vector3(node, "lidar_to_base_link.translation");
             calibration.body_imu.gyro_bias.x() = declare_float(node, "body_imu.gyro_bias.x");
             calibration.body_imu.gyro_bias.y() = declare_float(node, "body_imu.gyro_bias.y");
             calibration.body_imu.gyro_bias.z() = declare_float(node, "body_imu.gyro_bias.z");
@@ -103,8 +103,9 @@ namespace preprocessor {
             const Eigen::IOFormat one_line(6, Eigen::DontAlignCols, ", ", "; ", "", "", "[", "]");
             std::ostringstream out;
 
-            out << "lidar_to_body rotation " << calibration.lidar_to_body.linear().format(one_line) << ", translation "
-                << calibration.lidar_to_body.translation().transpose().format(one_line) << " m\n"
+            out << "lidar_to_base_link rotation " << calibration.lidar_to_base_link.linear().format(one_line)
+                << ", translation " << calibration.lidar_to_base_link.translation().transpose().format(one_line)
+                << " m\n"
                 << "body_imu gyro_bias " << calibration.body_imu.gyro_bias.transpose().format(one_line)
                 << " rad/s, accel_scale " << calibration.body_imu.accel_scale << '\n'
                 << "range_offset " << calibration.range_offset << " m";
@@ -129,7 +130,7 @@ namespace preprocessor {
     {
         robot_input_ = get_robot_input_by_type(declare_required<std::string>(*this, "robot"));
 
-        // where the lidar sees the robot's own back, body frame, metres.
+        // where the lidar sees the robot's own back, base_link frame, metres.
         robot_body_.min_x = declare_float(*this, "robot_box.min_x");
         robot_body_.max_x = declare_float(*this, "robot_box.max_x");
         robot_body_.min_y = declare_float(*this, "robot_box.min_y");
@@ -155,8 +156,8 @@ namespace preprocessor {
     {
         const std::size_t points_in = points.size();
 
-        points =
-            preprocess_cloud(std::move(points), calibration_.lidar_to_body, robot_body_, calibration_.range_offset);
+        points = preprocess_cloud(
+            std::move(points), calibration_.lidar_to_base_link, robot_body_, calibration_.range_offset);
 
         std_msgs::msg::Header header = input_header;
         header.frame_id = kBaseFrame;

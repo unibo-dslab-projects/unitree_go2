@@ -19,8 +19,8 @@ double radians(double degrees)
     return degrees * EIGEN_PI / 180.0;
 }
 
-// Our Go2's lidar: R_y(165 deg) R_z(-123 deg), 0.282 m ahead of the body origin.
-Eigen::Matrix3d go2_lidar_to_body()
+// Our Go2's lidar: R_y(165 deg) R_z(-123 deg), 0.282 m ahead of the base_link origin.
+Eigen::Matrix3d go2_lidar_to_base_link()
 {
     return (Eigen::AngleAxisd(radians(165.0), Eigen::Vector3d::UnitY()) *
             Eigen::AngleAxisd(radians(-123.0), Eigen::Vector3d::UnitZ()))
@@ -48,15 +48,15 @@ Eigen::Vector3d body_imu_still_accel()
 CalibrationData go2_data(double range_offset = 0.0)
 {
     CalibrationData data;
-    const Eigen::Matrix3d lidar_to_body = go2_lidar_to_body();
+    const Eigen::Matrix3d lidar_to_base_link = go2_lidar_to_base_link();
 
-    // A 4 x 4 m floor 0.39 m below the lidar; the firmware copies each seen point into the body frame.
+    // A 4 x 4 m floor 0.39 m below the lidar; the firmware copies each seen point into the base_link frame.
     for (int i = -20; i <= 20; ++i) {
         for (int j = -20; j <= 20; ++j) {
-            const Eigen::Vector3d truth = lidar_to_body.transpose() * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
+            const Eigen::Vector3d truth = lidar_to_base_link.transpose() * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
             const Eigen::Vector3d seen = truth * (1.0 + range_offset / truth.norm());
             data.lidar_points.push_back(seen);
-            data.body_points.push_back(lidar_to_body * seen + lidar_position());
+            data.base_link_points.push_back(lidar_to_base_link * seen + lidar_position());
             data.floor_points.push_back(seen);
         }
     }
@@ -86,8 +86,8 @@ TEST(Calibrate, RecoversEveryFrameOfASyntheticGo2)
 {
     const Calibration c = calibrate(go2_data());
 
-    EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
-    EXPECT_LT((c.lidar_to_body.translation - lidar_position()).norm(), 1e-9);
+    EXPECT_LT(angle_between_deg(c.lidar_to_base_link.rotation, go2_lidar_to_base_link()), 1e-4);
+    EXPECT_LT((c.lidar_to_base_link.translation - lidar_position()).norm(), 1e-9);
     EXPECT_LT(c.stance_tilt_deg, 1e-3);
     EXPECT_NEAR(c.range.offset, 0.0, 1e-6);
     EXPECT_NEAR(c.range.distance, 0.39, 1e-6);
@@ -112,7 +112,7 @@ TEST(Calibrate, FailsTheScaleCheckForAnAccelerometerInAnotherUnit)
     EXPECT_FALSE(c.passed());
 }
 
-// Gravity 20 deg off the floor normal: the body IMU axes are not the body axes, or the floor is a
+// Gravity 20 deg off the floor normal: the body IMU axes are not the base_link axes, or the floor is a
 // slope.
 TEST(Calibrate, FailsTheFloorGravityCheckWhenGravityIsNotUp)
 {
@@ -135,7 +135,7 @@ TEST(Calibrate, MeasuresTheRangeOffsetFromTheFloor)
 
     EXPECT_NEAR(c.range.offset, 0.12, 0.01);
     EXPECT_NEAR(c.range.distance, 0.39, 0.01);
-    EXPECT_LT(angle_between_deg(c.lidar_to_body.rotation, go2_lidar_to_body()), 1e-4);
+    EXPECT_LT(angle_between_deg(c.lidar_to_base_link.rotation, go2_lidar_to_base_link()), 1e-4);
 }
 
 // The L1 sees the floor ahead only, so the bowl a range offset makes is lopsided and a plane fitted
@@ -143,10 +143,10 @@ TEST(Calibrate, MeasuresTheRangeOffsetFromTheFloor)
 TEST(Calibrate, FindsALevelFloorDespiteTheRangeOffset)
 {
     CalibrationData data = go2_data(0.12);
-    const Eigen::Matrix3d lidar_to_body = go2_lidar_to_body();
+    const Eigen::Matrix3d lidar_to_base_link = go2_lidar_to_base_link();
     std::vector<Eigen::Vector3d> floor_ahead;
     for (const Eigen::Vector3d &point : data.floor_points) {
-        if ((lidar_to_body * point + lidar_position()).x() > 0.5) {
+        if ((lidar_to_base_link * point + lidar_position()).x() > 0.5) {
             floor_ahead.push_back(point);
         }
     }
@@ -176,7 +176,7 @@ TEST(Calibrate, ThrowsWhenDataIsMissing)
 {
     CalibrationData no_points = go2_data();
     no_points.lidar_points.clear();
-    no_points.body_points.clear();
+    no_points.base_link_points.clear();
     EXPECT_THROW(calibrate(no_points), std::runtime_error);
 
     CalibrationData no_body_still = go2_data();
