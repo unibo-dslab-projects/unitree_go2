@@ -205,7 +205,7 @@ A viewer can join late or miss a message. The rules are in the message files `Ma
       participant N as accumulator
       W->>N: get_map
       N->>N: send the pending points as a delta first
-      N-->>W: run_id 7, seq 12, all points
+      N-->>W: run_id 7, seq 12, voxel_size 0.05, all points
       N->>W: delta seq 11
       W->>W: seq 11 is not above 12: ignore
       N->>W: delta seq 13
@@ -268,7 +268,7 @@ writes nothing. A failed save is logged and does not crash the node.
 | `shell/io/map_io` | The run folder name, the PCD writer, the TUM writer |
 
 The message types are in the small package `accumulator_msgs`: `MapDelta.msg` (header, `run_id`, `seq`,
-a `PointCloud2` of the new points) and `GetMap.srv` (no request, answers with `run_id`, `seq` and a
+a `PointCloud2` of the new points) and `GetMap.srv` (no request, answers with `run_id`, `seq`, `voxel_size` and a
 `PointCloud2` of all points).
 
 ## Output files

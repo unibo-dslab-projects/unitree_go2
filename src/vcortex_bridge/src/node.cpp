@@ -98,8 +98,7 @@ namespace vcortex_bridge {
     BridgeNode::BridgeNode()
         : Node("vcortex_bridge"), backend_host_(declare_parameter<std::string>("backend_host", "localhost")),
           backend_port_(std::to_string(declare_parameter<int>("backend_port", 9002))),
-          token_(declare_parameter<std::string>("token", "")),
-          voxel_size_(declare_parameter<double>("voxel_size", 0.05))
+          token_(declare_parameter<std::string>("token", ""))
     {
         const double pose_period = declare_parameter<double>("pose_period", 0.5);
         if (pose_period <= 0.0) {
@@ -119,13 +118,13 @@ namespace vcortex_bridge {
         pose_timer_ = create_wall_timer(std::chrono::duration<double>(pose_period), [this]() { send_poses(); });
 
         RCLCPP_INFO(
-            get_logger(), "backend %s:%s, voxel size %.3f m, poses every %.2f s, token %s", backend_host_.c_str(),
-            backend_port_.c_str(), voxel_size_, pose_period, token_.empty() ? "off" : "on");
+            get_logger(), "backend %s:%s, poses every %.2f s, token %s", backend_host_.c_str(), backend_port_.c_str(),
+            pose_period, token_.empty() ? "off" : "on");
     }
 
     void BridgeNode::request_map_if_needed()
     {
-        // with no client yet the map is still asked for: its frame goes into the hello
+        // with no client yet the map is still asked for: its frame and voxel size go into the hello
         const std::uint64_t session = client_ ? client_->session() : 0;
         if (client_ && (session == 0 || session == synced_session_)) {
             return;
@@ -154,7 +153,7 @@ namespace vcortex_bridge {
         }
         if (!client_) {
             client_ = std::make_unique<IngestClient>(
-                backend_host_, backend_port_, hello(frame_id, voxel_size_, token_),
+                backend_host_, backend_port_, hello(frame_id, map.voxel_size, token_),
                 [this](const std::string &line) { RCLCPP_INFO(get_logger(), "%s", line.c_str()); });
             return;
         }
@@ -167,8 +166,8 @@ namespace vcortex_bridge {
         client_->send(session, voxel_frame(kMapFrame, run_id_, seq_, map.points));
         synced_session_ = session;
         RCLCPP_INFO(
-            get_logger(), "sent map: %u voxels, run_id %u, seq %" PRIu64, map.points.width * map.points.height, run_id_,
-            seq_);
+            get_logger(), "sent map: %u voxels of %.3f m, run_id %u, seq %" PRIu64,
+            map.points.width * map.points.height, map.voxel_size, run_id_, seq_);
 
         const auto waiting = std::move(deltas_while_waiting_);
         deltas_while_waiting_.clear();

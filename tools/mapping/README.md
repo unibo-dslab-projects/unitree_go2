@@ -13,7 +13,7 @@ tmux new -s map
 | Script | Does | Writes |
 |---|---|---|
 | `calibration.sh` | runs [calibration](../../src/calibration/README.md) live, records its raw data | `~/calibration/<date>_calibration_NN.yaml`, the link `~/calibration/current.yaml`, the bag `~/bags/<date>_calibration_NN` |
-| `map.sh [--bag]` | runs `stack.launch.py` (preprocessor, Point-LIO, accumulator) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
+| `map.sh [--bag]` | runs `stack.launch.py` (preprocessor, Point-LIO, accumulator, and vcortex_bridge when `BACKEND_HOST` is set) with `current.yaml` until Ctrl-C | `~/maps/<time of the first scan, UTC>/map.pcd` and `trajectory.tum`; with `--bag` also `~/bags/<date>_map_NN` |
 | `common.sh` | (sourced) the shared checks | |
 
 The two run one after the other and share one file: `current.yaml`. Calibrate at the spot where the
@@ -68,6 +68,18 @@ walk can be replayed on the laptop with other settings.
 Point-LIO ends with `terminate called without an active exception` and `process has died`. That is
 a known flaw of its exit, after the map is saved.
 
+### Live view in vCortex
+
+Set `BACKEND_HOST` to the laptop running vCortex, and `map.sh` also starts `vcortex_bridge`. It
+sends the map to vCortex while you walk, with the cube size that `accumulator` uses:
+
+```bash
+BACKEND_HOST=192.168.5.112 ~/unitree_go2/tools/mapping/map.sh
+```
+
+If vCortex asks for a token, also set `VCORTEX_INGEST_TOKEN` to the same value. Look for
+`sent map: N voxels of 0.050 m` in the output. Empty `BACKEND_HOST`: no bridge, as before.
+
 ## Overrides
 
 | Variable | Default |
@@ -77,6 +89,7 @@ a known flaw of its exit, after the map is saved.
 | `CALIBRATION_DIR` | `~/calibration` |
 | `BAG_DIR` | `~/bags` |
 | `MAP_DIR` | `~/maps` |
+| `BACKEND_HOST` | empty: no `vcortex_bridge` |
 
 ## Tested
 

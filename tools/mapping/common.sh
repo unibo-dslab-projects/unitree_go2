@@ -6,6 +6,7 @@
 #   CALIBRATION_DIR  calibration files and the current.yaml link (default ~/calibration)
 #   BAG_DIR          bags (default ~/bags)
 #   MAP_DIR          maps, one folder per run (default ~/maps)
+#   BACKEND_HOST     laptop running vCortex: map.sh streams the map to it (default empty: no stream)
 
 if [ -z "${BASH_VERSION:-}" ]; then
     echo "Run this with bash, not sh." >&2

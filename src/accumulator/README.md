@@ -14,7 +14,7 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
 | Name | Kind | What |
 |---|---|---|
 | `/accumulator/delta` | topic, `accumulator_msgs/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
-| `/accumulator/get_map` | service, `accumulator_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it |
+| `/accumulator/get_map` | service, `accumulator_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it and the `voxel_size` |
 
 - **Out, on disk** (on Ctrl-C): one folder per run inside `output_dir`, named after the time of the
   first scan in UTC, for example `~/maps/2026-10-19T14:35:23/`. Replaying the same bag again gives

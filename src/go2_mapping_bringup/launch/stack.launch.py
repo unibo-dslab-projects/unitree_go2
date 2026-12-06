@@ -9,7 +9,6 @@ use_sim_time switch.)
 
 import os
 
-import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
@@ -20,8 +19,6 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     config = os.path.join(get_package_share_directory('go2_mapping_bringup'), 'config')
-    with open(os.path.join(config, 'accumulator.yaml')) as file:
-        voxel_size = yaml.safe_load(file)['accumulator']['ros__parameters']['voxel_size']
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -81,7 +78,6 @@ def generate_launch_description():
             parameters=[{
                 'backend_host': LaunchConfiguration('backend_host'),
                 'token': LaunchConfiguration('ingest_token'),
-                'voxel_size': voxel_size,
             }],
             remappings=[('odom', '/aft_mapped_to_init')],
             condition=LaunchConfigurationNotEquals('backend_host', '')),
