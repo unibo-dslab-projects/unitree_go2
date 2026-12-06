@@ -37,6 +37,10 @@ colcon build --packages-up-to go2_mapping_bringup calibration
 
 The scripts source `~/unitree_ros2/setup.sh` and `install/setup.bash` themselves.
 
+Our packages build as `Release` (`-O3`) when no build type is given: at CMake's default `-O0`
+the preprocessor needs 3.3 ms per cloud instead of 0.05 ms. For a debug build, pass
+`--cmake-args -DCMAKE_BUILD_TYPE=Debug`.
+
 ## calibration.sh
 
 1. Checks the lidar and body topics, that no calibration or mapping runs already, the clock (the
