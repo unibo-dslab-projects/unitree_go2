@@ -18,13 +18,8 @@ namespace preprocessor {
     // much, in the lidar frame. drops points at or inside the offset, no valid range is left.
     std::vector<Point> shorten_ranges(std::vector<Point> points, float offset);
 
-    // drops the points inside the box, keeps the others in their original order.
-    std::vector<Point> remove_robot_points(std::vector<Point> points, const Box &box);
-
-    // full lidar step: shorten_ranges, lidar_to_base_link, then removes the points inside robot_body,
-    // where the lidar sees the robot's own back. the box is defined in the base_link
-    // frame, so the order matters. range_offset 0 leaves the ranges as they are.
-    std::vector<Point> preprocess_cloud(
-        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link, const Box &robot_body,
-        float range_offset);
+    // full lidar step: shorten_ranges, then lidar_to_base_link. the offset is measured along each
+    // ray from the lidar centre, so it must run before the turn. range_offset 0 leaves the ranges as they are.
+    std::vector<Point>
+    preprocess_cloud(std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link, float range_offset);
 }

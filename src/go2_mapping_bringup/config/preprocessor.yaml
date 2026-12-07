@@ -3,14 +3,4 @@
 # launch file as calibration_file.
 preprocessor:
   ros__parameters:
-    # Points inside this box (base_link frame, metres) hit the robot itself and are
-    # dropped. Still CMU's values, built for their lidar_to_base_link translation
-    # (0, 0, -0.046825): check them in RViz with the real calibration.
-    robot_box:
-      min_x: -0.7
-      max_x: -0.1
-      min_y: -0.3
-      max_y: 0.3
-      min_z: -0.646825
-      max_z: -0.046825
     robot: "go2"

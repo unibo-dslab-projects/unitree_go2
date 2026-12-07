@@ -3,7 +3,7 @@
 <package format="3">
   <name>preprocessor</name>
   <version>0.0.0</version>
-  <description>Gets lidar and IMU data ready for Point-LIO: lidar points into the base_link frame, range offset, robot box, IMU bias and scale</description>
+  <description>Gets lidar and IMU data ready for Point-LIO: lidar points into the base_link frame, range offset, IMU bias and scale</description>
   <maintainer email="nick.ghignatti@gmail.com">Nicolò Ghignatti</maintainer>
   <license>GPL-3.0</license>
 

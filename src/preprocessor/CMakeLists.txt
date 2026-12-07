@@ -23,10 +23,9 @@ find_package(unitree_go REQUIRED)
 
 set(ros_dependencies geometry_msgs rcl_interfaces rclcpp sensor_msgs std_msgs unitree_go)
 
-# The processing itself, without ROS: range offset, lidar to base_link, robot box, IMU correction.
+# The processing itself, without ROS: range offset, lidar to base_link, IMU correction.
 add_library(preprocessor_core STATIC
     src/core/calibration.cpp
-    src/core/cloud.cpp
     src/core/imu.cpp
     src/core/preprocess.cpp
 )
@@ -53,7 +52,6 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
 
   ament_add_gtest(test_preprocessor
-    test/cloud.cpp
     test/imu.cpp
     test/messages.cpp
     test/preprocess.cpp

@@ -130,14 +130,6 @@ namespace preprocessor {
     {
         robot_input_ = get_robot_input_by_type(declare_required<std::string>(*this, "robot"));
 
-        // where the lidar sees the robot's own back, base_link frame, metres.
-        robot_body_.min_x = declare_float(*this, "robot_box.min_x");
-        robot_body_.max_x = declare_float(*this, "robot_box.max_x");
-        robot_body_.min_y = declare_float(*this, "robot_box.min_y");
-        robot_body_.max_y = declare_float(*this, "robot_box.max_y");
-        robot_body_.min_z = declare_float(*this, "robot_box.min_z");
-        robot_body_.max_z = declare_float(*this, "robot_box.max_z");
-
         calibration_ = read_calibration(*this);
         RCLCPP_INFO(get_logger(), "calibration:\n%s", describe(calibration_).c_str());
 
@@ -156,16 +148,14 @@ namespace preprocessor {
     {
         const std::size_t points_in = points.size();
 
-        points = preprocess_cloud(
-            std::move(points), calibration_.lidar_to_base_link, robot_body_, calibration_.range_offset);
+        points = preprocess_cloud(std::move(points), calibration_.lidar_to_base_link, calibration_.range_offset);
 
         std_msgs::msg::Header header = input_header;
         header.frame_id = kBaseFrame;
         cloud_publisher_->publish(to_message(points, header));
 
         RCLCPP_INFO_THROTTLE(
-            get_logger(), *get_clock(), kLogPeriodMs, "points in %zu, out %zu, robot points removed %zu", points_in,
-            points.size(), points_in - points.size());
+            get_logger(), *get_clock(), kLogPeriodMs, "points in %zu, out %zu", points_in, points.size());
     }
 
     void PreprocessorNode::on_imu(ImuSample sample, const std_msgs::msg::Header &input_header)
