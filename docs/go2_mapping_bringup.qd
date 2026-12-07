@@ -41,7 +41,7 @@ their own pages: [preprocessor](./preprocessor.qd) and [accumulator](./accumulat
 | File | Does |
 |---|---|
 | `launch/stack.launch.py` | Starts the preprocessor, Point-LIO, `accumulator`, and `vcortex_bridge` when `backend_host` is set |
-| `config/preprocessor.yaml` | The robot box of `preprocessor` |
+| `config/preprocessor.yaml` | The `robot` setting of `preprocessor` |
 | `config/point_lio.yaml` | All settings of Point-LIO |
 | `config/accumulator.yaml` | Voxel size and delta rate of `accumulator` |
 | `CMakeLists.txt` | Installs `launch/` and `config/` so ROS can find them |
@@ -163,7 +163,7 @@ Each file starts with a key: the **node name**. ROS gives the file to the node w
 ignores it for all others. If the key and the name differ, ROS says nothing. `preprocessor` and
 `accumulator` have no defaults, so they then stop at start-up and name the first missing key.
 `vcortex_bridge` runs with its defaults.
-For the preprocessor two files are given. The second wins when both set a value. The robot box is in
+For the preprocessor two files are given. The second wins when both set a value. The `robot` setting is in
 `preprocessor.yaml` and the measured numbers are in the calibration file, so they never clash.
 
 `output_dir` is not in `accumulator.yaml`. The launch file sets it, because `~` must mean the home
@@ -267,7 +267,7 @@ that differ from CMU or that you may want to change:
 
 ### preprocessor.yaml
 
-Only the `robot_box`. See [preprocessor](./preprocessor.qd) for what the box does.
+Only `robot`: which robot the readings come from (`go2`). See [preprocessor](./preprocessor.qd).
 
 ## Build and test
 
@@ -287,6 +287,5 @@ file has no logic worth a unit test, and the full run is tried by `map.sh` on a 
 
 - **No test for the launch files.** A typo in a node name or a topic is found only by running the
   chain. The last full run was on the laptop with a bag (`2026-10-19_line_01`), not on the robot.
-- **The robot box is still CMU's.** See [preprocessor](./preprocessor.qd).
 - **The `RMW_IMPLEMENTATION` default hides a mismatch.** A shell with `rmw_fastrtps_cpp` already set is
   kept, and the nodes then do not see the robot's topics, with no error.

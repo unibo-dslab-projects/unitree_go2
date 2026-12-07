@@ -1,6 +1,5 @@
 #include "preprocessor/core/preprocess.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -47,19 +46,9 @@ namespace preprocessor {
         return points;
     }
 
-    std::vector<Point> remove_robot_points(std::vector<Point> points, const Box &box)
-    {
-        const auto inside = [&box](const Point &point) { return box.contains(point); };
-        points.erase(std::remove_if(points.begin(), points.end(), inside), points.end());
-        return points;
-    }
-
     std::vector<Point> preprocess_cloud(
-        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link_transform, const Box &robot_body,
-        float range_offset)
+        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link_transform, float range_offset)
     {
-        return remove_robot_points(
-            lidar_to_base_link(shorten_ranges(std::move(points), range_offset), lidar_to_base_link_transform),
-            robot_body);
+        return lidar_to_base_link(shorten_ranges(std::move(points), range_offset), lidar_to_base_link_transform);
     }
 }

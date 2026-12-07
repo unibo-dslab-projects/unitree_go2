@@ -1,4 +1,4 @@
-// Unit tests for lidar_to_base_link(), remove_robot_points() and preprocess_cloud().
+// Unit tests for lidar_to_base_link() and preprocess_cloud().
 #include "preprocessor/core/preprocess.hpp"
 
 #include <gtest/gtest.h>
@@ -23,12 +23,6 @@ Eigen::Isometry3f cmu_lidar_to_base_link()
 }
 // A wall 2 m straight ahead of the robot.
 constexpr Point kRawWallAhead{-1.943F, 0.0F, 0.476F, 1.0F, 0, 0.0F};
-// Body point (-0.4, 0.1, -0.25), in the middle of the robot box, taken back
-// into the lidar frame. Outside the box if read in the lidar frame.
-constexpr Point kRawRobotBack{0.4391F, 0.1F, 0.0920F, 2.0F, 0, 0.0F};
-// Inside the box if read in the lidar frame, but at base_link (0.31, 0, 0.35),
-// clear of the robot.
-constexpr Point kRawBoxDecoy{-0.4F, 0.0F, -0.3F, 3.0F, 0, 0.0F};
 
 TEST(LidarToBaseLink, WallStraightAheadEndsUpTwoMetresAhead)
 {
@@ -61,7 +55,7 @@ TEST(LidarToBaseLink, LidarCentreEndsUpBelowTheBodyOrigin)
 TEST(LidarToBaseLink, KeepsEveryPointAndItsOtherFields)
 {
     const std::vector<Point> points =
-        lidar_to_base_link({Point{-1.943F, 0.0F, 0.476F, 40.0F, 5, 0.01F}, kRawRobotBack}, cmu_lidar_to_base_link());
+        lidar_to_base_link({Point{-1.943F, 0.0F, 0.476F, 40.0F, 5, 0.01F}, kRawWallAhead}, cmu_lidar_to_base_link());
 
     ASSERT_EQ(points.size(), 2U);
     EXPECT_FLOAT_EQ(points[0].intensity, 40.0F);
@@ -69,52 +63,12 @@ TEST(LidarToBaseLink, KeepsEveryPointAndItsOtherFields)
     EXPECT_FLOAT_EQ(points[0].time, 0.01F);
 }
 
-// From -1 to 1 on every axis, so it is easy to see which points fall inside.
-constexpr Box kUnitBox{-1.0F, 1.0F, -1.0F, 1.0F, -1.0F, 1.0F};
-
-TEST(RemoveRobotPoints, DropsOnlyPointsInsideAndKeepsTheOrder)
-{
-    const std::vector<Point> points{
-        Point{2.0F, 0.0F, 0.0F, 1.0F, 0, 0.0F},   // outside
-        Point{0.0F, 0.0F, 0.0F, 2.0F, 0, 0.0F},   // inside
-        Point{0.0F, 0.0F, 5.0F, 3.0F, 0, 0.0F},   // outside
-        Point{0.5F, -0.5F, 0.5F, 4.0F, 0, 0.0F},  // inside
-        Point{-3.0F, 0.0F, 0.0F, 5.0F, 0, 0.0F},  // outside
-    };
-
-    const std::vector<Point> kept = remove_robot_points(points, kUnitBox);
-
-    ASSERT_EQ(kept.size(), 3U);
-    EXPECT_FLOAT_EQ(kept[0].intensity, 1.0F);
-    EXPECT_FLOAT_EQ(kept[1].intensity, 3.0F);
-    EXPECT_FLOAT_EQ(kept[2].intensity, 5.0F);
-}
-
-TEST(RemoveRobotPoints, EmptyInputGivesEmptyOutput)
-{
-    EXPECT_TRUE(remove_robot_points({}, kUnitBox).empty());
-}
-
-// CMU's robot box, the node's default. The raw points above were chosen for it.
-constexpr Box kGo2RobotBody{-0.7F, -0.1F, -0.3F, 0.3F, -0.646825F, -0.046825F};
 // the raw points above were chosen with exact ranges
 constexpr float kNoRangeOffset = 0.0F;
 
-// The robot box is defined in the base_link frame, so the filter must run after the
-// turn. Swapping the order would keep the robot's back and drop the decoy.
-TEST(PreprocessCloud, RemovesTheRobotsBackOnlyAfterTheTurn)
-{
-    const std::vector<Point> points = preprocess_cloud({kRawWallAhead, kRawRobotBack, kRawBoxDecoy},
-                                                       cmu_lidar_to_base_link(), kGo2RobotBody, kNoRangeOffset);
-
-    ASSERT_EQ(points.size(), 2U);
-    EXPECT_FLOAT_EQ(points[0].intensity, 1.0F);  // wall
-    EXPECT_FLOAT_EQ(points[1].intensity, 3.0F);  // decoy
-}
-
 TEST(PreprocessCloud, EmptyCloudStaysEmpty)
 {
-    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_base_link(), kGo2RobotBody, kNoRangeOffset).empty());
+    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_base_link(), kNoRangeOffset).empty());
 }
 
 }  // namespace
