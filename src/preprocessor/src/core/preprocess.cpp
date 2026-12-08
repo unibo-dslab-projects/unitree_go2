@@ -1,5 +1,6 @@
 #include "preprocessor/core/preprocess.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -46,9 +47,29 @@ namespace preprocessor {
         return points;
     }
 
-    std::vector<Point> preprocess_cloud(
-        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link_transform, float range_offset)
+    std::vector<Point>
+    drop_far_floor(std::vector<Point> points, const Eigen::Vector3f &lidar_position, const FarFloor &far_floor)
     {
-        return lidar_to_base_link(shorten_ranges(std::move(points), range_offset), lidar_to_base_link_transform);
+        std::size_t kept_count = 0;
+
+        for (const auto &point : points) {
+            const float flat_distance = std::hypot(point.x - lidar_position.x(), point.y - lidar_position.y());
+            const bool is_far_floor = point.z < far_floor.max_z && flat_distance > far_floor.distance;
+            if (!is_far_floor) {
+                points[kept_count++] = point;
+            }
+        }
+
+        points.resize(kept_count);
+        return points;
+    }
+
+    std::vector<Point> preprocess_cloud(
+        std::vector<Point> points, const Eigen::Isometry3f &lidar_to_base_link_transform, float range_offset,
+        const FarFloor &far_floor)
+    {
+        auto in_base_link =
+            lidar_to_base_link(shorten_ranges(std::move(points), range_offset), lidar_to_base_link_transform);
+        return drop_far_floor(std::move(in_base_link), lidar_to_base_link_transform.translation(), far_floor);
     }
 }

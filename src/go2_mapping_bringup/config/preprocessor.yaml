@@ -4,3 +4,8 @@
 preprocessor:
   ros__parameters:
     robot: "go2"
+    # the lidar reads the floor too low, more so the farther it is, and Point-LIO
+    # then bends the map downwards. Floor seen from close by is enough to map.
+    far_floor:
+      distance: 1.5  # m, measured flat from the lidar
+      max_z: -0.15   # m in base_link, about 15 cm above the floor

@@ -133,6 +133,9 @@ namespace preprocessor {
         calibration_ = read_calibration(*this);
         RCLCPP_INFO(get_logger(), "calibration:\n%s", describe(calibration_).c_str());
 
+        far_floor_ = {declare_float(*this, "far_floor.distance"), declare_float(*this, "far_floor.max_z")};
+        RCLCPP_INFO(get_logger(), "far_floor: drop below z %g m beyond %g m", far_floor_.max_z, far_floor_.distance);
+
         cloud_publisher_ = create_publisher<sensor_msgs::msg::PointCloud2>(kCloudOutputTopic, kCloudQueueSize);
         imu_publisher_ = create_publisher<sensor_msgs::msg::Imu>(kImuOutputTopic, kImuQueueSize);
 
@@ -148,7 +151,8 @@ namespace preprocessor {
     {
         const std::size_t points_in = points.size();
 
-        points = preprocess_cloud(std::move(points), calibration_.lidar_to_base_link, calibration_.range_offset);
+        points =
+            preprocess_cloud(std::move(points), calibration_.lidar_to_base_link, calibration_.range_offset, far_floor_);
 
         std_msgs::msg::Header header = input_header;
         header.frame_id = kBaseFrame;

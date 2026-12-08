@@ -1,4 +1,4 @@
-// Unit tests for lidar_to_base_link() and preprocess_cloud().
+// Unit tests for lidar_to_base_link(), drop_far_floor() and preprocess_cloud().
 #include "preprocessor/core/preprocess.hpp"
 
 #include <gtest/gtest.h>
@@ -63,12 +63,41 @@ TEST(LidarToBaseLink, KeepsEveryPointAndItsOtherFields)
     EXPECT_FLOAT_EQ(points[0].time, 0.01F);
 }
 
+// the lidar sits 0.2 m ahead of base_link; floor 0.3 m below it.
+const Eigen::Vector3f kLidarAhead(0.2F, 0.0F, 0.0F);
+constexpr FarFloor kFarFloor{1.5F, -0.15F};
+constexpr float kFloorZ = -0.3F;
+
+TEST(DropFarFloor, DropsFloorBeyondTheDistance)
+{
+    const std::vector<Point> points =
+        drop_far_floor({Point{3.0F, 0.0F, kFloorZ, 0.0F, 0, 0.0F}}, kLidarAhead, kFarFloor);
+
+    EXPECT_TRUE(points.empty());
+}
+
+// 1.6 m from base_link but 1.4 m from the lidar: the distance is the lidar's.
+TEST(DropFarFloor, KeepsFloorWithinTheDistanceOfTheLidar)
+{
+    const std::vector<Point> points =
+        drop_far_floor({Point{1.6F, 0.0F, kFloorZ, 0.0F, 0, 0.0F}}, kLidarAhead, kFarFloor);
+
+    EXPECT_EQ(points.size(), 1U);
+}
+
+TEST(DropFarFloor, KeepsAFarWall)
+{
+    const std::vector<Point> points = drop_far_floor({Point{3.0F, 0.0F, 0.5F, 0.0F, 0, 0.0F}}, kLidarAhead, kFarFloor);
+
+    EXPECT_EQ(points.size(), 1U);
+}
+
 // the raw points above were chosen with exact ranges
 constexpr float kNoRangeOffset = 0.0F;
 
 TEST(PreprocessCloud, EmptyCloudStaysEmpty)
 {
-    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_base_link(), kNoRangeOffset).empty());
+    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_base_link(), kNoRangeOffset, kFarFloor).empty());
 }
 
 }  // namespace
