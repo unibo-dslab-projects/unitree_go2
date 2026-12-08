@@ -3,6 +3,7 @@
 #include "preprocessor/core/calibration.hpp"
 #include "preprocessor/core/cloud.hpp"
 #include "preprocessor/core/imu.hpp"
+#include "preprocessor/core/preprocess.hpp"
 #include "preprocessor/shell/ros/robot_input.hpp"
 
 #include <memory>
@@ -27,6 +28,7 @@ namespace preprocessor {
         void on_imu(ImuSample sample, const std_msgs::msg::Header &input_header);
 
         SensorCalibration calibration_;
+        FarFloor far_floor_;
         std::unique_ptr<RobotInput> robot_input_;
 
         rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_publisher_;

@@ -9,7 +9,7 @@ the `base_link` frame, corrected with the numbers from `calibration`.
 listens to the raw lidar cloud and to the robot state, fixes both with the calibration file, and
 publishes two clean topics for Point-LIO:
 
-- the cloud, moved into the `base_link` frame, with the ranges shortened;
+- the cloud, moved into the `base_link` frame, with the ranges shortened and the far floor dropped;
 - the body IMU, with the gyroscope bias removed and the accelerometer scaled to 9.81.
 
 **Why.** Point-LIO builds the map from a cloud and an IMU. They must share one frame and tell the
@@ -17,6 +17,7 @@ truth. The raw Go2 data does neither:
 
 - the cloud is in the lidar frame, and the lidar is mounted upside down and tilted;
 - every lidar range reads about 0.11 m too long;
+- far floor reads too low, and Point-LIO then bends the map downwards along the walk;
 - the body IMU has a bias, and a still accelerometer reads 9.44 m/s^2 instead of 9.81.
 
 Fed raw, Point-LIO draws a tilted and stretched map.
@@ -40,7 +41,7 @@ starts it.
       pre -->|"/preprocessor/imu"| lio
 
 The measured numbers (`lidar_to_base_link`, `body_imu`, `range_offset`) come from the
-[calibration](./calibration.qd) file. The `robot` setting is written by hand in `preprocessor.yaml`.
+[calibration](./calibration.qd) file. The `robot` and `far_floor` settings are written by hand in `preprocessor.yaml`.
 The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic.
 
 ## What it changes
@@ -50,6 +51,7 @@ The lidar's own IMU (`/utlidar/imu`) is not used: its accelerometer is synthetic
 | Cloud, points not finite | Drops a point whose x, y or z is NaN or infinite, as `calibration` does | none |
 | Cloud, every range | Moves each point back towards the lidar. A point closer than the offset is dropped | `range_offset` |
 | Cloud, every point | Turns it from the lidar frame into the `base_link` frame: `p_base_link = R * p_lidar + t` | `lidar_to_base_link.*` |
+| Cloud, far floor | Drops a point below `far_floor.max_z` that lies more than `far_floor.distance` from the lidar, measured flat (x, y) | `far_floor.*` |
 | IMU, gyroscope | Subtracts the still bias | `body_imu.gyro_bias.*` |
 | IMU, accelerometer | Multiplies by the scale that makes a still reading 9.81 | `body_imu.accel_scale` |
 | IMU, repeated samples | Drops a sample whose stamp is not newer than the last one | none |
@@ -59,6 +61,25 @@ Intensity, ring and time of each point, and the stamp of the cloud, pass through
 The lidar also sees the robot's own legs. The preprocessor keeps them: Point-LIO drops every point
 closer than 0.5 m to the `base_link` origin (`blind` in `point_lio.yaml`). On two bags of
 2026-11-03 and 2026-10-19 (standing, walking, lying down) the legs reached at most 0.50 m.
+
+### Why the far floor goes
+
+A still lidar sees the floor drop with distance: the farther the floor, the lower it reads. Point-LIO matches each
+new scan to that bent floor, and the robot slowly sinks as it walks: the whole map bends down along
+the path. Floor seen within 1.5 m is enough to map, so the far floor is dropped.
+
+Real replays of 2026-12-08, same bags, same calibration, with and without the drop
+(`far_floor.distance` 1.5 m, `max_z` -0.15 m). Floor tilt is what vCortex measures on the map.
+
+| Bag | Robot height change, start to end | Floor tilt |
+|---|---|---|
+| 2026-10-19 line, 5 m straight | -27.2 cm, now -16.5 cm | 2.80°, now 1.27° |
+| 2026-11-03 one room | 4 cm, now 4 cm (loop) | 1.78°, now 0.72° |
+| 2026-10-19 around the room | -10.6 cm, now -6.8 cm | 2.08°, now 0.76° |
+| 2026-11-09 map_01 | 0.61 m end gap, now 0.57 m | 1.67°, now 0.73° |
+
+The cost: anything low and far is gone too. The base of a glass wall stays only where the robot
+passed within 1.5 m of it, and vCortex finds less free space on the far side of a room.
 
 ## Quick start
 
@@ -205,15 +226,17 @@ file was applied: look for your numbers there.
       I->>V: from_message(message)
       V-->>I: list of Point, lidar frame
       I->>N: on_cloud(points, header of the message)
-      N->>U: preprocess_cloud(std::move(points), lidar_to_base_link, range_offset)
+      N->>U: preprocess_cloud(std::move(points), lidar_to_base_link, range_offset, far_floor)
       U->>U: 1 shorten_ranges
       U->>U: 2 lidar_to_base_link
+      U->>U: 3 drop_far_floor
       U-->>N: list of Point, base_link frame
       N->>V: to_message(points, header of the input, frame base_link)
       N->>P: /preprocessor/cloud
 
 The order matters. The ranges are shortened before the turn because the offset belongs to the lidar:
-it is measured along each ray from the lidar's centre. A cloud that cannot be read (data shorter than its
+it is measured along each ray from the lidar's centre. The far floor goes last, because floor height
+is only known in the `base_link` frame. A cloud that cannot be read (data shorter than its
 declared size, or a missing field) is logged and skipped by `Go2Input`, and never reaches the node.
 A point whose x, y or z is NaN or infinite is dropped when the cloud is read. No later step makes a
 finite point non-finite, so the output always says `is_dense` true (no such points).
@@ -286,14 +309,14 @@ parts grow by the same factor, because it is a scale and not a bias.
 | `shell/ros/robot_input` | `RobotInput`, and `get_robot_input_by_type`, which turns the `robot` parameter into one |
 | `shell/ros/go2_input` | `Go2Input`: the Go2 topics, `SportModeState` to `ImuSample`, repeated samples dropped |
 | `shell/ros/messages` | `PointCloud2` message to a list of `Point` and back; the caller gives the output header |
-| `core/preprocess` | `shorten_ranges`, `lidar_to_base_link`, `preprocess_cloud` |
+| `core/preprocess` | `shorten_ranges`, `lidar_to_base_link`, `FarFloor`, `drop_far_floor`, `preprocess_cloud` |
 | `core/imu` | `ImuSample`, `ImuCalibration` and `correct` |
 | `core/calibration` | Turns the parameter numbers into a rotation and a vector, and checks them |
 | `core/cloud` | `Point`: one lidar point with x, y, z, intensity, ring and time |
 
 ## Parameters
 
-All are read-only ROS parameters, read once at start-up. None has a default: `robot` comes from
+All are read-only ROS parameters, read once at start-up. None has a default: `robot` and `far_floor.*` come from
 `go2_mapping_bringup/config/preprocessor.yaml`, the rest from the calibration file.
 
 | Parameter | Meaning |
@@ -304,6 +327,8 @@ All are read-only ROS parameters, read once at start-up. None has a default: `ro
 | `body_imu.gyro_bias.x`, `.y`, `.z` | rad/s, subtracted from the gyroscope |
 | `body_imu.accel_scale` | multiplies the accelerometer |
 | `range_offset` | m, subtracted from every lidar range |
+| `far_floor.distance` | m, measured flat from the lidar; floor farther than this is dropped |
+| `far_floor.max_z` | m in `base_link`; a point below it counts as floor |
 
 A missing value, or one of the wrong type, stops the node at start-up with exit code 1 and names
 the key:
@@ -346,8 +371,8 @@ line still wins. Optimised, the lidar step takes about 0.02 ms per cloud on the 
 3.5 ms at `-O0`; a cloud arrives every 65 ms.
 
 One test program, `test_preprocessor`, linked to the two libraries. One test file per source file:
-`messages` (round trip and layout), `preprocess` (the turn, and an empty cloud through the whole
-lidar step), `imu`.
+`messages` (round trip and layout), `preprocess` (the turn, the far floor, and an empty cloud through the
+whole lidar step), `imu`.
 
 ## Known gaps
 
