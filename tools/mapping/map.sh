@@ -79,7 +79,7 @@ trap ':' INT
 ((record_bag)) && start_recorder "$bag" "${TOPICS[@]}"
 ticker &
 ticker_pid=$!
-ros2 launch go2_mapping_bringup stack.launch.py \
+ros2 launch stack_bringup stack.launch.py \
     calibration_file:="$calibration" output_dir:="$MAP_DIR" backend_host:="${BACKEND_HOST:-}"
 kill "$ticker_pid" 2>/dev/null
 stop_recorder

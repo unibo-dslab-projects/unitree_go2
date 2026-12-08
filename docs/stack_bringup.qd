@@ -1,8 +1,8 @@
 .include {docs}
 
-# go2_mapping_bringup
+# stack_bringup
 
-`go2_mapping_bringup` starts the mapping chain. It has no code: only launch files that start the
+`stack_bringup` starts the mapping chain. It has no code: only launch files that start the
 nodes, and config files that hold their settings.
 
 **What.** A ROS 2 package with one launch file and three config files. One command starts
@@ -25,7 +25,7 @@ This package fixes all of these in one place, so nobody types them by hand.
 
 .mermaid
     flowchart TB
-      map["tools/mapping/map.sh"] -->|"ros2 launch"| bring[go2_mapping_bringup]
+      map["tools/mapping/map.sh"] -->|"ros2 launch"| bring[stack_bringup]
       bring -->|starts| pre[preprocessor]
       bring -->|starts| lio[Point-LIO]
       bring -->|starts| mb[accumulator]
@@ -59,7 +59,7 @@ tools/mapping/map.sh
 The launch file alone:
 
 ```bash
-ros2 launch go2_mapping_bringup stack.launch.py \
+ros2 launch stack_bringup stack.launch.py \
     calibration_file:=$HOME/calibration/current.yaml
 ```
 
@@ -176,7 +176,7 @@ cross the Wi-Fi, as websocket messages to vCortex on the laptop. The whole map n
 
 ```bash
 # with vCortex on the laptop
-ros2 launch go2_mapping_bringup stack.launch.py calibration_file:=... backend_host:=192.168.5.112
+ros2 launch stack_bringup stack.launch.py calibration_file:=... backend_host:=192.168.5.112
 ```
 
 Without `backend_host` the bridge does not start, and the map is only saved on Ctrl-C.
@@ -277,7 +277,7 @@ The package only copies files. Build it with everything it starts:
 cd ~/unitree_go2
 source ~/unitree_ros2/setup.sh
 vcs import src < go2.repos
-colcon build --packages-up-to go2_mapping_bringup
+colcon build --packages-up-to stack_bringup
 ```
 
 `vcs import` fetches Point-LIO, pinned to one commit in `go2.repos`. There are no tests. A launch

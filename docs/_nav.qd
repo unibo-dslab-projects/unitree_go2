@@ -4,5 +4,5 @@
 ###! Packages
 - [calibration](./calibration.qd)
 - [preprocessor](./preprocessor.qd)
-- [go2_mapping_bringup](./go2_mapping_bringup.qd)
+- [stack_bringup](./stack_bringup.qd)
 - [accumulator](./accumulator.qd)

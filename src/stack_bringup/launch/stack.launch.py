@@ -1,7 +1,7 @@
 """Start the mapping chain: preprocessor, Point-LIO on its output, then
 accumulator on Point-LIO's output, and vcortex_bridge when backend_host is set.
 
-ros2 launch go2_mapping_bringup stack.launch.py calibration_file:=/abs/path/calibration.yaml
+ros2 launch stack_bringup stack.launch.py calibration_file:=/abs/path/calibration.yaml
 Works the same live and with `ros2 bag play`: all nodes use the stamps inside
 the messages, not the clock. (Foxy's bag player has no --clock, so there is no
 use_sim_time switch.)
@@ -18,7 +18,7 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    config = os.path.join(get_package_share_directory('go2_mapping_bringup'), 'config')
+    config = os.path.join(get_package_share_directory('stack_bringup'), 'config')
 
     return LaunchDescription([
         DeclareLaunchArgument(

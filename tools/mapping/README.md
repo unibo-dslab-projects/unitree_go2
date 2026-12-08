@@ -32,7 +32,7 @@ The workspace must be built on the robot, with Point-LIO:
 cd ~/unitree_go2
 source ~/unitree_ros2/setup.sh
 vcs import src < go2.repos
-colcon build --packages-up-to go2_mapping_bringup calibration
+colcon build --packages-up-to stack_bringup calibration
 ```
 
 The scripts source `~/unitree_ros2/setup.sh` and `install/setup.bash` themselves.

@@ -8,8 +8,8 @@
 #include <memory>
 #include <string>
 
-#include <accumulator_msgs/msg/map_delta.hpp>
-#include <accumulator_msgs/srv/get_map.hpp>
+#include <accumulator_interfaces/msg/map_delta.hpp>
+#include <accumulator_interfaces/srv/get_map.hpp>
 #include <builtin_interfaces/msg/time.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -31,8 +31,8 @@ namespace accumulator {
         void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message);
         void publish_delta();
         void on_get_map(
-            const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> &request,
-            std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response);
+            const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> &request,
+            std::shared_ptr<accumulator_interfaces::srv::GetMap::Response> &response);
         void save_map();
 
         VoxelMap map_;
@@ -47,8 +47,8 @@ namespace accumulator {
 
         rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
-        rclcpp::Publisher<accumulator_msgs::msg::MapDelta>::SharedPtr delta_pub_;
-        rclcpp::Service<accumulator_msgs::srv::GetMap>::SharedPtr get_map_srv_;
+        rclcpp::Publisher<accumulator_interfaces::msg::MapDelta>::SharedPtr delta_pub_;
+        rclcpp::Service<accumulator_interfaces::srv::GetMap>::SharedPtr get_map_srv_;
         rclcpp::TimerBase::SharedPtr delta_timer_;
     };
 }

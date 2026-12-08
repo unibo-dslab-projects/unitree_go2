@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>go2_mapping_bringup</name>
+  <name>stack_bringup</name>
   <version>0.0.0</version>
   <description>Launch and config files that start the go2 mapping chain</description>
   <maintainer email="nick.ghignatti@gmail.com">Nicolò Ghignatti</maintainer>

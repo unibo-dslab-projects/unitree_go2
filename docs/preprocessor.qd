@@ -65,14 +65,14 @@ closer than 0.5 m to the `base_link` origin (`blind` in `point_lio.yaml`). On tw
 With the whole mapping chain (preprocessor, Point-LIO, accumulator):
 
 ```bash
-ros2 launch go2_mapping_bringup stack.launch.py calibration_file:=$HOME/calibration/current.yaml
+ros2 launch stack_bringup stack.launch.py calibration_file:=$HOME/calibration/current.yaml
 ```
 
 `tools/mapping/map.sh` starts the same chain with the current calibration. The node alone:
 
 ```bash
 ros2 run preprocessor preprocessor --ros-args \
-    --params-file src/go2_mapping_bringup/config/preprocessor.yaml \
+    --params-file src/stack_bringup/config/preprocessor.yaml \
     --params-file $HOME/calibration/current.yaml
 ```
 
@@ -294,7 +294,7 @@ parts grow by the same factor, because it is a scale and not a bias.
 ## Parameters
 
 All are read-only ROS parameters, read once at start-up. None has a default: `robot` comes from
-`go2_mapping_bringup/config/preprocessor.yaml`, the rest from the calibration file.
+`stack_bringup/config/preprocessor.yaml`, the rest from the calibration file.
 
 | Parameter | Meaning |
 |---|---|

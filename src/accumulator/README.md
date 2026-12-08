@@ -13,8 +13,8 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
 
 | Name | Kind | What |
 |---|---|---|
-| `/accumulator/delta` | topic, `accumulator_msgs/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
-| `/accumulator/get_map` | service, `accumulator_msgs/GetMap` | the whole map now, plus the `seq` of the last delta inside it and the `voxel_size` |
+| `/accumulator/delta` | topic, `accumulator_interfaces/MapDelta` | the cubes that received a point since the last delta (new or updated), 2 times a second |
+| `/accumulator/get_map` | service, `accumulator_interfaces/GetMap` | the whole map now, plus the `seq` of the last delta inside it and the `voxel_size` |
 
 - **Out, on disk** (on Ctrl-C): one folder per run inside `output_dir`, named after the time of the
   first scan in UTC, for example `~/maps/2026-10-19T14:35:23/`. Replaying the same bag again gives
@@ -23,8 +23,8 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
     (uint32), metres, frame `camera_init`.
   - `trajectory.tum`: one line per pose, `stamp x y z qx qy qz qw` (TUM format, stamp in seconds).
 
-Settings are in `go2_mapping_bringup/config/accumulator.yaml`. That file is copied at build time:
-after editing it, run `colcon build --packages-select go2_mapping_bringup`.
+Settings are in `stack_bringup/config/accumulator.yaml`. That file is copied at build time:
+after editing it, run `colcon build --packages-select stack_bringup`.
 
 ## Testing on a recorded bag
 
@@ -37,7 +37,7 @@ container. It takes about 5 minutes.
 From fish, outside the container, at the repository root:
 
 ```bash
-podman exec --user nick --workdir "$PWD" foxy bash -c 'source /opt/ros/foxy/setup.bash && source ~/Documents/Uni/thesis/unitree_ros2/cyclonedds_ws/install/local_setup.bash && colcon build --packages-up-to go2_mapping_bringup'
+podman exec --user nick --workdir "$PWD" foxy bash -c 'source /opt/ros/foxy/setup.bash && source ~/Documents/Uni/thesis/unitree_ros2/cyclonedds_ws/install/local_setup.bash && colcon build --packages-up-to stack_bringup'
 ```
 
 The `** WARNING ** io features related to openni ...` lines come from PCL and are normal.
@@ -67,7 +67,7 @@ It must print nothing. If it prints something, stop it with `pkill -f <name>`.
 ### 3. Terminal 1: start the chain
 
 ```bash
-ros2 launch go2_mapping_bringup stack.launch.py \
+ros2 launch stack_bringup stack.launch.py \
     calibration_file:=$HOME/Documents/Uni/thesis/calibration/2026-10-19_calibration_03.yaml \
     output_dir:=$HOME/Documents/Uni/thesis/maps
 ```
@@ -149,7 +149,7 @@ What a correct run gives (measured on 2026-10-28, body IMU, calibration from
 | last `seq` in terminal 2 | about 150 | depends on timing; only the gaps matter |
 
 If `POINTS` is about 18,700 and x is about 7.36, Point-LIO ran with the old 0.5 filter size: check
-`filter_size_surf` and `filter_size_map` in `go2_mapping_bringup/config/point_lio.yaml` (must be 0.1),
+`filter_size_surf` and `filter_size_map` in `stack_bringup/config/point_lio.yaml` (must be 0.1),
 rebuild, and run again.
 
 ### 8. Optional: look at the map
