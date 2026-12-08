@@ -14,7 +14,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(ament_cmake REQUIRED)
-find_package(accumulator_msgs REQUIRED)
+find_package(accumulator_interfaces REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -22,7 +22,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(PCL REQUIRED COMPONENTS common io)
 
-set(ros_dependencies accumulator_msgs builtin_interfaces nav_msgs rclcpp sensor_msgs std_msgs)
+set(ros_dependencies accumulator_interfaces builtin_interfaces nav_msgs rclcpp sensor_msgs std_msgs)
 
 # The map and the path, without ROS and without PCL.
 add_library(accumulator_core STATIC

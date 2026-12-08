@@ -82,13 +82,13 @@ namespace accumulator {
             "cloud", input_qos, [this](sensor_msgs::msg::PointCloud2::ConstSharedPtr message) { on_cloud(message); });
         odom_sub_ = create_subscription<nav_msgs::msg::Odometry>(
             "odom", input_qos, [this](nav_msgs::msg::Odometry::ConstSharedPtr message) { on_odometry(message); });
-        delta_pub_ = create_publisher<accumulator_msgs::msg::MapDelta>(
+        delta_pub_ = create_publisher<accumulator_interfaces::msg::MapDelta>(
             "~/delta", rclcpp::QoS(rclcpp::KeepLast(kDeltaQueueSize)).reliable());
-        get_map_srv_ = create_service<accumulator_msgs::srv::GetMap>(
+        get_map_srv_ = create_service<accumulator_interfaces::srv::GetMap>(
             "~/get_map",
             [this](
-                const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> request,
-                std::shared_ptr<accumulator_msgs::srv::GetMap::Response> response) { on_get_map(request, response); });
+                const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> request,
+                std::shared_ptr<accumulator_interfaces::srv::GetMap::Response> response) { on_get_map(request, response); });
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
 
         RCLCPP_INFO(
@@ -155,7 +155,7 @@ namespace accumulator {
         header.stamp = newest_stamp_;
         header.frame_id = frame_id_;
 
-        accumulator_msgs::msg::MapDelta delta;
+        accumulator_interfaces::msg::MapDelta delta;
         delta.header = header;
         delta.run_id = run_id_;
         delta.seq = ++seq_;
@@ -164,8 +164,8 @@ namespace accumulator {
     }
 
     void AccumulatorNode::on_get_map(
-        const std::shared_ptr<accumulator_msgs::srv::GetMap::Request> & /*request*/,
-        std::shared_ptr<accumulator_msgs::srv::GetMap::Response> &response)
+        const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> & /*request*/,
+        std::shared_ptr<accumulator_interfaces::srv::GetMap::Response> &response)
     {
         // sending pending points as a delta, so the snapshot matches seq_ exactly
         publish_delta();

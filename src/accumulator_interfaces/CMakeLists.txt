@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(accumulator_msgs)
+project(accumulator_interfaces)
 
 # no build type means -O0; a -DCMAKE_BUILD_TYPE given on the command line still wins
 if(NOT CMAKE_BUILD_TYPE)

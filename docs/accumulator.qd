@@ -27,7 +27,7 @@ each cube, so a walk ends with two small files that the rest of the thesis can u
       mb -->|"/accumulator/get_map"| viewer
       mb -->|"Ctrl-C"| disk[("map.pcd and trajectory.tum")]
 
-The inputs are called `cloud` and `odom` inside the node. [go2_mapping_bringup](./go2_mapping_bringup.qd)
+The inputs are called `cloud` and `odom` inside the node. [stack_bringup](./stack_bringup.qd)
 points them at Point-LIO's two topics. The frame of the scans is `camera_init`, Point-LIO's world
 frame: the origin is where the robot stood at the start, and x points where it looked.
 
@@ -53,7 +53,7 @@ The node alone, if Point-LIO runs elsewhere:
 
 ```bash
 ros2 run accumulator accumulator --ros-args \
-    --params-file src/go2_mapping_bringup/config/accumulator.yaml \
+    --params-file src/stack_bringup/config/accumulator.yaml \
     -p output_dir:=$HOME/maps \
     -r cloud:=/cloud_registered -r odom:=/aft_mapped_to_init
 ```
@@ -267,7 +267,7 @@ writes nothing. A failed save is logged and does not crash the node.
 | `core/trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
 | `shell/io/map_io` | The run folder name, the PCD writer, the TUM writer |
 
-The message types are in the small package `accumulator_msgs`: `MapDelta.msg` (header, `run_id`, `seq`,
+The message types are in the small package `accumulator_interfaces`: `MapDelta.msg` (header, `run_id`, `seq`,
 a `PointCloud2` of the new points) and `GetMap.srv` (no request, answers with `run_id`, `seq`, `voxel_size` and a
 `PointCloud2` of all points).
 
@@ -302,8 +302,8 @@ All are required and read-only, read once at start-up. A missing one stops the n
 |---|---|---|---|
 | in | `cloud` | `sensor_msgs/PointCloud2` | reliable, queue 100 |
 | in | `odom` | `nav_msgs/Odometry` | reliable, queue 100 |
-| out | `/accumulator/delta` | `accumulator_msgs/MapDelta` | reliable, queue 25 |
-| service | `/accumulator/get_map` | `accumulator_msgs/GetMap` | |
+| out | `/accumulator/delta` | `accumulator_interfaces/MapDelta` | reliable, queue 25 |
+| service | `/accumulator/get_map` | `accumulator_interfaces/GetMap` | |
 
 ## Build and test
 

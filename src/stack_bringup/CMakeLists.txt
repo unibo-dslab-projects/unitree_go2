@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(go2_mapping_bringup)
+project(stack_bringup)
 
 find_package(ament_cmake REQUIRED)
 

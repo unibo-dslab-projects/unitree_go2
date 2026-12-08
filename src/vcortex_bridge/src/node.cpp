@@ -10,8 +10,8 @@
 
 namespace vcortex_bridge {
     namespace {
-        using accumulator_msgs::msg::MapDelta;
-        using accumulator_msgs::srv::GetMap;
+        using accumulator_interfaces::msg::MapDelta;
+        using accumulator_interfaces::srv::GetMap;
         using nav_msgs::msg::Odometry;
 
         // the ingest format, as the backend's protocol/ingest.hpp defines it
