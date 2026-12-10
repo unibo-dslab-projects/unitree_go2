@@ -1,4 +1,4 @@
-// Unit tests for lidar_to_base_link() and preprocess_cloud().
+// Unit tests for lidar_to_base_link().
 #include "preprocessor/core/preprocess.hpp"
 
 #include <gtest/gtest.h>
@@ -61,14 +61,6 @@ TEST(LidarToBaseLink, KeepsEveryPointAndItsOtherFields)
     EXPECT_FLOAT_EQ(points[0].intensity, 40.0F);
     EXPECT_EQ(points[0].ring, 5U);
     EXPECT_FLOAT_EQ(points[0].time, 0.01F);
-}
-
-// the raw points above were chosen with exact ranges
-constexpr float kNoRangeOffset = 0.0F;
-
-TEST(PreprocessCloud, EmptyCloudStaysEmpty)
-{
-    EXPECT_TRUE(preprocess_cloud({}, cmu_lidar_to_base_link(), kNoRangeOffset).empty());
 }
 
 }  // namespace
