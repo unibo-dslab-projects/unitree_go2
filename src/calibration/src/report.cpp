@@ -53,10 +53,7 @@ namespace calibration {
                 number(c.lidar_to_base_link.rms * 1000.0, 3) + " mm, max " +
                 number(c.lidar_to_base_link.max_error * 1000.0, 3) + " mm",
             "floor: stance tilt " + number(c.stance_tilt_deg, 2) + " deg, against gravity " +
-                number(c.floor_gravity_tilt_deg, 2) + " deg, lidar " + number(c.range.distance, 3) + " m above it",
-            "range_offset: " + number(c.range.offset, 3) +
-                " m (every lidar range reads this much too long), fit residual " +
-                number(c.range.residual * 1000.0, 1) + " mm over " + std::to_string(c.range.points) + " floor points",
+                number(c.floor_gravity_tilt_deg, 2) + " deg, lidar " + number(c.floor.distance, 3) + " m above it",
             "body_imu gyro_bias: " + std::to_string(c.body_gyro_bias.samples) + " samples, mean " +
                 vector_text(c.body_gyro_bias.mean, 6) + " rad/s, noise std " +
                 vector_text(c.body_gyro_bias.std_dev, 6) + " rad/s",
@@ -97,8 +94,7 @@ namespace calibration {
             << "        x: " << number(c.body_gyro_bias.mean.x(), 9) << '\n'
             << "        y: " << number(c.body_gyro_bias.mean.y(), 9) << '\n'
             << "        z: " << number(c.body_gyro_bias.mean.z(), 9) << '\n'
-            << "      accel_scale: " << number(c.accel_scale, 6) << '\n'
-            << "    range_offset: " << number(c.range.offset, 4) << '\n';
+            << "      accel_scale: " << number(c.accel_scale, 6) << '\n';
         return out.str();
     }
 }

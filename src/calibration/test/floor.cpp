@@ -1,10 +1,9 @@
-// Unit tests for find_floor(), fit_range_offset() and angle_between_directions_deg().
+// Unit tests for find_floor() and angle_between_directions_deg().
 #include "calibration/floor.hpp"
 
 #include <gtest/gtest.h>
 
 #include <random>
-#include <stdexcept>
 #include <vector>
 
 #include <Eigen/Core>
@@ -89,70 +88,6 @@ TEST(FindFloor, IgnoresPlanesOutsideTheDistanceRange)
 TEST(FindFloor, NeedsThreePoints)
 {
     EXPECT_FALSE(find_floor({Eigen::Vector3d::Zero(), Eigen::Vector3d::UnitX()}).has_value());
-}
-
-// The 4 x 4 m floor of room_in_lidar_frame() as a lidar sees it whose every range reads `offset`
-// metres too long: each point slides along its own ray.
-std::vector<Eigen::Vector3d> floor_with_range_offset(double offset)
-{
-    const Eigen::Matrix3d base_link_to_lidar = go2_lidar_to_base_link().transpose();
-    std::vector<Eigen::Vector3d> points;
-    for (int i = -20; i <= 20; ++i) {
-        for (int j = -20; j <= 20; ++j) {
-            const Eigen::Vector3d point = base_link_to_lidar * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
-            points.push_back(point * (1.0 + offset / point.norm()));
-        }
-    }
-    return points;
-}
-
-// The floor plane, "up" towards the lidar, somewhere inside the bowl the offset makes.
-Plane floor_plane(double distance)
-{
-    Plane plane;
-    plane.normal = go2_lidar_to_base_link().transpose() * Eigen::Vector3d::UnitZ();
-    plane.distance = distance;
-    return plane;
-}
-
-TEST(FitRangeOffset, RecoversTheOffsetAndTheTrueDistance)
-{
-    const RangeOffset range = fit_range_offset(floor_with_range_offset(0.12), floor_plane(0.45), 0.2);
-
-    EXPECT_NEAR(range.offset, 0.12, 1e-9);
-    EXPECT_NEAR(range.distance, 0.39, 1e-9);
-    EXPECT_NEAR(range.residual, 0.0, 1e-9);
-    EXPECT_EQ(range.points, std::size_t{41 * 41});
-}
-
-TEST(FitRangeOffset, ZeroForAnExactLidar)
-{
-    const RangeOffset range = fit_range_offset(floor_with_range_offset(0.0), floor_plane(0.39));
-
-    EXPECT_NEAR(range.offset, 0.0, 1e-9);
-    EXPECT_NEAR(range.distance, 0.39, 1e-9);
-}
-
-// The bowl spans 0.41 to 0.51 m; the wall of room_in_lidar_frame() comes no closer to the floor
-// plane than 0.30 m from the lidar, outside the 0.35 to 0.55 m band, so it must not count.
-TEST(FitRangeOffset, IgnoresPointsOutsideTheBand)
-{
-    std::vector<Eigen::Vector3d> points = floor_with_range_offset(0.12);
-    const std::vector<Eigen::Vector3d> wall = room_in_lidar_frame(false);
-    points.insert(points.end(), wall.begin(), wall.end());
-
-    const RangeOffset range = fit_range_offset(points, floor_plane(0.45), 0.1);
-
-    EXPECT_NEAR(range.offset, 0.12, 1e-9);
-    EXPECT_EQ(range.points, std::size_t{41 * 41});
-}
-
-TEST(FitRangeOffset, NeedsPointsSeenAtDifferentAngles)
-{
-    const Eigen::Vector3d below = go2_lidar_to_base_link().transpose() * Eigen::Vector3d(0.0, 0.0, -0.39);
-
-    EXPECT_THROW(fit_range_offset({below, below, below}, floor_plane(0.39)), std::invalid_argument);
-    EXPECT_THROW(fit_range_offset({}, floor_plane(0.39)), std::invalid_argument);
 }
 
 TEST(AngleBetweenDirections, MeasuresTheAngleBetweenTwoDirections)

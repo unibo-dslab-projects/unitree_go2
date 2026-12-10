@@ -19,7 +19,6 @@ Written to the file:
 | `lidar_to_base_link.rotation`, `.translation` | Where the lidar sits on the robot: `p_base_link = R * p_lidar + t` | 3x3 row-major, metres |
 | `body_imu.gyro_bias` | What the body gyroscope reads while still; subtract it | rad/s |
 | `body_imu.accel_scale` | Multiply the body accelerometer by it, so the still reading is 9.81 | none |
-| `range_offset` | How much too long the lidar measures every distance; shorten every ray by it | metres |
 
 Only in the report, to accept or refuse the file:
 
@@ -36,8 +35,7 @@ the robot stands up and is never a check.
 
 ## When to run it
 
-- Before every mapping session, at the spot where the map starts: the range offset belongs to the
-  floor there, and the gyroscope bias drifts. `tools/mapping/map.sh` refuses a calibration older
+- Before every mapping session, at the spot where the map starts: the gyroscope bias drifts. `tools/mapping/map.sh` refuses a calibration older
   than 15 minutes.
 - The robot stands on a flat floor and does not move. Stand it up yourself first.
 
@@ -114,14 +112,13 @@ All are ROS parameters (`-p name:=value`, or `--params-file`).
 A real file, from a 30 s recording. The report sits on top as comments, then the parameters:
 
 ```yaml
-# Calibration for preprocessor, written by calibration on 2026-11-30 17:49:16 CET
+# Calibration for preprocessor, written by calibration on 2026-12-10 11:27:11 CET
 # from bags/2026-10-19_calibration_03.
 # Convention: p_base_link = R * p_sensor + t, R row-major. Body frame: x forward, y left, z up.
 # body_imu is the IMU of /sportmodestate, already in `base_link` axes.
 #
 # lidar_to_base_link: 100 scans, 155623 matched points, error rms 0.000 mm, max 0.002 mm
-# floor: stance tilt 1.02 deg, against gravity 0.53 deg, lidar 0.324 m above it
-# range_offset: 0.101 m (every lidar range reads this much too long), fit residual 24.1 mm over 317867 floor points
+# floor: stance tilt 0.73 deg, against gravity 0.53 deg, lidar 0.404 m above it
 # body_imu gyro_bias: 8920 samples, mean [-0.009673, 0.010801, -0.004089] rad/s, noise std [0.010414, 0.008681, 0.006510] rad/s
 # body_imu accel: mean [-0.146, -0.133, 9.444] m/s^2, |a| 9.447, accel_scale 1.0385
 # checks:
@@ -129,7 +126,7 @@ A real file, from a 30 s recording. The report sits on top as comments, then the
 #   PASS body accel_scale error: 0.0384726 (at most 0.1)
 #   PASS matched lidar points: 155623 (at least 1000)
 #   PASS lidar_to_base_link error rms, mm: 0.000165 (at most 1)
-#   PASS floor against gravity, deg: 0.526255 (at most 1.1)
+#   PASS floor against gravity, deg: 0.527177 (at most 1.1)
 preprocessor:
   ros__parameters:
     lidar_to_base_link:
@@ -141,7 +138,6 @@ preprocessor:
         y: 0.010800968
         z: -0.004088728
       accel_scale: 1.038473
-    range_offset: 0.1007
 ```
 
 Body frame: x forward, y left, z up. Numbers always carry a decimal point and never an exponent, so

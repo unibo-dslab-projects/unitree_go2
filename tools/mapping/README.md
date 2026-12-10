@@ -17,8 +17,7 @@ tmux new -s map
 | `common.sh` | (sourced) the shared checks | |
 
 The two run one after the other and share one file: `current.yaml`. Calibrate at the spot where the
-map starts, right before mapping: the range offset belongs to the floor under the robot, and the body
-gyroscope bias drifts. `map.sh` refuses a calibration more than 15 minutes old.
+map starts, right before mapping: the body gyroscope bias drifts. `map.sh` refuses a calibration more than 15 minutes old.
 
 Example: calibrated at 10:00, `map.sh` at 10:10 starts (10 min old); at 11:00 it refuses (60 min
 old). After a reboot the robot clock falls back to late September, so a calibration made before the

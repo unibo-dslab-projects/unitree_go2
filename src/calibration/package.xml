@@ -3,7 +3,7 @@
 <package format="3">
   <name>calibration</name>
   <version>0.0.0</version>
-  <description>Calibrates a lidar and a body IMU on a robot standing still (lidar mount, range offset, gyroscope bias, accelerometer scale), live or from a bag, and writes a ROS 2 parameter file for preprocessor</description>
+  <description>Calibrates a lidar and a body IMU on a robot standing still (lidar mount, gyroscope bias, accelerometer scale), live or from a bag, and writes a ROS 2 parameter file for preprocessor</description>
   <maintainer email="nick.ghignatti@gmail.com">Nicolò Ghignatti</maintainer>
   <license>GPL-3.0</license>
 

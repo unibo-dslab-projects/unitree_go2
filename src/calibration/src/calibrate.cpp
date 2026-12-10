@@ -7,8 +7,6 @@
 
 namespace calibration {
     namespace {
-        constexpr int kFloorRounds = 10;
-
         Check at_least(const std::string &name, double value, double limit)
         {
             return Check{name, value, limit, true};
@@ -17,22 +15,6 @@ namespace calibration {
         Check at_most(const std::string &name, double value, double limit)
         {
             return Check{name, value, limit, false};
-        }
-
-        // every point moved range_offset back towards the lidar, as preprocessor does; a point
-        // closer than the offset is dropped.
-        std::vector<Eigen::Vector3d>
-        without_range_offset(const std::vector<Eigen::Vector3d> &points, double range_offset)
-        {
-            std::vector<Eigen::Vector3d> shortened;
-            shortened.reserve(points.size());
-            for (const Eigen::Vector3d &point : points) {
-                const double range = point.norm();
-                if (range > range_offset) {
-                    shortened.push_back(point * (1.0 - range_offset / range));
-                }
-            }
-            return shortened;
         }
     }  // namespace
 
@@ -65,20 +47,7 @@ namespace calibration {
             throw std::runtime_error("no floor 0.2 to 0.7 m from the lidar: stand the robot on a flat floor");
         }
         result.floor = *floor;
-        // the offset bends the floor into a bowl, seen from one side only, so its plane tilts and the
-        // offset measured along that tilt is short: alternate the two until both settle
-        Plane bowl_middle = *floor;
-        std::optional<Plane> flat_floor;
-        for (int round = 0; round < kFloorRounds; ++round) {
-            result.range = fit_range_offset(data.floor_points, bowl_middle);
-            flat_floor = find_floor(without_range_offset(data.floor_points, result.range.offset));
-            if (!flat_floor) {
-                throw std::runtime_error("no floor left after taking out the range offset");
-            }
-            bowl_middle = *flat_floor;
-            bowl_middle.distance += result.range.offset / 2.0;  // the bowl spans distance to distance + offset
-        }
-        const Eigen::Vector3d floor_up_in_base_link = result.lidar_to_base_link.rotation * flat_floor->normal;
+        const Eigen::Vector3d floor_up_in_base_link = result.lidar_to_base_link.rotation * floor->normal;
         result.stance_tilt_deg = angle_between_directions_deg(floor_up_in_base_link, Eigen::Vector3d::UnitZ());
 
         // 2. Body IMU, robot still. A scale and not a bias: standing still shows only the reading
