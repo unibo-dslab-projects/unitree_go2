@@ -3,10 +3,13 @@
 #include "accumulator/core/trajectory.hpp"
 #include "accumulator/core/voxel_map.hpp"
 
+#include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <accumulator_interfaces/msg/map_delta.hpp>
 #include <accumulator_interfaces/srv/get_map.hpp>
@@ -29,6 +32,8 @@ namespace accumulator {
     private:
         void on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message);
         void on_odometry(const nav_msgs::msg::Odometry::ConstSharedPtr &message);
+        // shortens every ray from the lidar centre at `pose`, then adds the scan to the map
+        void add_to_map(std::vector<Point> points, const Pose &pose);
         void publish_delta();
         void on_get_map(
             const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> &request,
@@ -37,6 +42,13 @@ namespace accumulator {
 
         VoxelMap map_;
         Trajectory trajectory_;
+
+        // a cloud whose pose has not arrived yet
+        struct PendingCloud {
+            std::int64_t stamp_ns = 0;
+            std::vector<Point> points;
+        };
+        std::deque<PendingCloud> pending_clouds_;
         std::string output_dir_;
 
         std::uint32_t run_id_ = 0;

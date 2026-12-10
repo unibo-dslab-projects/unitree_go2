@@ -20,6 +20,8 @@ namespace accumulator {
     public:
         void add(const Pose &pose);
         const std::vector<Pose> &poses() const;
+        // the pose with exactly this stamp, or nullptr; Point-LIO stamps a cloud and its pose alike
+        const Pose *find(std::int64_t stamp_ns) const;
         void write_tum(std::ostream &out) const;
 
     private:

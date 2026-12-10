@@ -19,6 +19,20 @@ namespace accumulator {
         return poses_;
     }
 
+    const Pose *Trajectory::find(std::int64_t stamp_ns) const
+    {
+        // the cloud asks right after its pose arrived: search from the newest
+        for (auto pose = poses_.rbegin(); pose != poses_.rend(); ++pose) {
+            if (pose->stamp_ns == stamp_ns) {
+                return &*pose;
+            }
+            if (pose->stamp_ns < stamp_ns) {
+                return nullptr;
+            }
+        }
+        return nullptr;
+    }
+
     void Trajectory::write_tum(std::ostream &out) const
     {
         out << std::fixed << std::setprecision(6);
