@@ -16,6 +16,7 @@ from the bag plan, so every bag of a type has the same topics, checks and name.
 |---|---|---|
 | `record_lying.sh` | cloud, imu, cloud_base, sportmodestate | by itself after 60 s |
 | `record_line.sh`, `record_loop.sh`, `record_floor.sh`, `record_speeds.sh` | cloud, imu, sportmodestate (+ robot_odom if present) | Ctrl-C, or after `[seconds]` |
+| `calibrate_offset.sh` | cloud, imu, sportmodestate | loop: type the taped distance, Ctrl-C stops each bag; Ctrl-C at the prompt ends |
 
 The robot lies still in the first, so its length is part of the measurement (bias is averaged over
 a known time) and a timer ends it. In the others the robot walks, and the bag ends when the task
