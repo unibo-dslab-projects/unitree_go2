@@ -59,6 +59,15 @@ namespace accumulator {
             return output_dir;
         }
 
+        double declare_range_offset(rclcpp::Node &node)
+        {
+            const double range_offset_metres = declare_required<double>(node, "range_offset");
+            if (range_offset_metres < 0.0) {
+                throw std::invalid_argument("range_offset must not be negative");
+            }
+            return range_offset_metres;
+        }
+
         std::chrono::nanoseconds period_of(double rate_hz)
         {
             return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::seconds(1) / rate_hz);
@@ -75,6 +84,7 @@ namespace accumulator {
     {
         const double delta_rate_hz = declare_rate(*this, "delta_rate_hz");
         output_dir_ = declare_output_dir(*this);
+        range_offset_metres_ = declare_range_offset(*this);
 
         run_id_ = std::random_device{}();
 
@@ -95,8 +105,8 @@ namespace accumulator {
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
 
         RCLCPP_INFO(
-            get_logger(), "voxel size %.3f m, delta %.1f Hz, run_id %u, output_dir %s", map_.voxel_size(),
-            delta_rate_hz, run_id_, output_dir_.c_str());
+            get_logger(), "voxel size %.3f m, delta %.1f Hz, range offset %.3f m, run_id %u, output_dir %s",
+            map_.voxel_size(), delta_rate_hz, range_offset_metres_, run_id_, output_dir_.c_str());
     }
 
     void AccumulatorNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
@@ -141,7 +151,7 @@ namespace accumulator {
     {
         const Point center = lidar_center(pose);
         for (Point &point : points) {
-            point = apply_offset(center, point);
+            point = apply_offset(center, point, static_cast<float>(range_offset_metres_));
         }
         const std::size_t added = map_.add_scan(points);
 

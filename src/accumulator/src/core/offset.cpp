@@ -3,20 +3,18 @@
 #include <cmath>
 
 namespace accumulator {
-    Point apply_offset(Point center, Point point_scan)
+    Point apply_offset(const Point center, const Point point_scan, const float range_offset_metres)
     {
         const float ray_x = point_scan.x - center.x;
         const float ray_y = point_scan.y - center.y;
         const float ray_z = point_scan.z - center.z;
-        // calculating euclidean distance
         const float distance = std::sqrt(ray_x * ray_x + ray_y * ray_y + ray_z * ray_z);
-        const float offset_metres = range_offset_mm / 1000.0F;
 
-        if (distance <= offset_metres) {
+        if (distance <= range_offset_metres) {
             return point_scan;
         }
 
-        const float scale = (distance - offset_metres) / distance;
+        const float scale = (distance - range_offset_metres) / distance;
         return {center.x + ray_x * scale, center.y + ray_y * scale, center.z + ray_z * scale, point_scan.intensity};
     }
 

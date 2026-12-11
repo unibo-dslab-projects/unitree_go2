@@ -50,6 +50,7 @@ namespace accumulator {
         };
         std::deque<PendingCloud> pending_clouds_;
         std::string output_dir_;
+        double range_offset_metres_ = 0.0;
 
         std::uint32_t run_id_ = 0;
         std::uint64_t seq_ = 0;
