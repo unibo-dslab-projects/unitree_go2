@@ -316,7 +316,7 @@ floor first, as an earlier version did, gave 0.34 to 0.69 deg: no better.
 
 The range error itself is not measured here. Over the floor it read 0.082 to 0.101 m from one bag
 to the next; against a wall at taped distances 0.11 to 0.14 m, more on glossy surfaces. One floor
-cannot pin it down.
+cannot pin it down. The map is corrected in [accumulator](./accumulator.qd), with a fixed 0.128 m.
 
 What the refits bought, real, on `2026-11-30_calibration_02` with six random seeds: floor against
 gravity 0.65 to 1.54 deg with one refit in 3 cm. The robot had computed 1.21 deg live on that bag

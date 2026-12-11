@@ -22,7 +22,8 @@ Fed raw, Point-LIO draws a tilted map.
 
 The lidar ranges also read about 0.1 m too long. The preprocessor leaves them so: Point-LIO keeps
 its track as well without the correction (5 cm off at the end of a loop, against 4 cm with 0.06 m),
-and a full 0.128 m correction here makes it lose its way (41 cm off).
+and a full 0.128 m correction here makes it lose its way (41 cm off). The
+[accumulator](./accumulator.qd) corrects the points after Point-LIO instead.
 
 **When.** Every time you map. It is the first node of the mapping chain, and `stack.launch.py`
 starts it.
@@ -350,5 +351,3 @@ One test program, `test_preprocessor`, linked to the two libraries. One test fil
 
 - **`core/calibration` has no unit test.** It is what stops a stretched or mirrored rotation, and
   the wrong number of values. No test file covers it.
-- **Lidar ranges stay about 0.1 m too long.** Nothing in the mapping chain corrects them yet: on the
-  2026-11-03 room (600 x 790 cm) the map comes out 627 x 810 cm.

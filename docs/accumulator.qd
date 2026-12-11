@@ -6,8 +6,9 @@
 
 **What.** One ROS 2 node (`ros2 run accumulator accumulator`). It listens to the scans and the poses
 that Point-LIO publishes. It keeps the scans in a **voxel map**: space is cut into small cubes, and
-each cube holds one point. It also keeps every pose, in a list. It publishes the new cubes while you
-map, and on Ctrl-C it writes `map.pcd` and `trajectory.tum`.
+each cube holds one point. It also keeps every pose, in a list. Before a scan goes in, every point
+is moved 12.8 cm back towards the lidar, because the lidar reads every distance that much too long.
+It publishes the new cubes while you map, and on Ctrl-C it writes `map.pcd` and `trajectory.tum`.
 
 **Why.** Point-LIO sends the same wall again with every scan, about 10 times a second. Saved as they
 come, the points would pile up and the file would be huge. Point-LIO also does not save anything by
@@ -35,8 +36,8 @@ frame: the origin is where the robot stood at the start, and x points where it l
 
 | Data | What the node does |
 |---|---|
-| Each scan | Puts every point in a cube. A cube that is already full ignores the new point |
-| Each pose | Appends it to the path. A pose that is not newer than the last one is skipped |
+| Each scan | Waits for the pose with the same stamp, moves every point back towards the lidar, then puts it in a cube |
+| Each pose | Appends it to the path, then lets in the scans that were waiting for it. A pose that is not newer than the last one is skipped |
 | New cubes | Sends them as a **delta** twice a second |
 | The whole map | On request: a service answers with every point |
 | On Ctrl-C | Writes the map as a PCD file and the path as a TUM file |
@@ -74,6 +75,7 @@ An arrow means "uses".
       subgraph CORE["accumulator_core: plain C++"]
         vm["core/voxel_map: VoxelMap, Point, Voxel"]
         tr["core/trajectory: Trajectory, Pose"]
+        off["core/offset: apply_offset, lidar_center"]
       end
       subgraph IO["accumulator_io: needs PCL"]
         mio["shell/io/map_io: make_run_folder, save_pcd, save_tum"]
@@ -88,6 +90,9 @@ An arrow means "uses".
       node --> mio
       node --> vm
       node --> tr
+      node --> off
+      off --> vm
+      off --> tr
       cm --> vm
       mio --> vm
       mio --> tr
@@ -100,11 +105,11 @@ All the parameters are read-only: a later `ros2 param set` fails with an error.
     sequenceDiagram
       participant R as ROS parameters
       participant N as AccumulatorNode
-      N->>R: declare voxel_size, delta_rate_hz, output_dir
-      N->>N: a missing key, a size or rate of 0 or less, or an empty output_dir is an error
+      N->>R: declare voxel_size, delta_rate_hz, output_dir, range_offset, lidar_in_base_link
+      N->>N: a missing key, a size or rate of 0 or less, an empty output_dir, a negative range_offset or a lidar_in_base_link without 3 values is an error
       N->>N: draw run_id, a random number
       N->>N: 2 subscriptions, 1 publisher, 1 service, 1 timer
-      N->>N: log voxel size, rate, run_id and output_dir
+      N->>N: log voxel size, rate, range offset, run_id and output_dir
 
 The `run_id` tells a viewer that a new map has begun. No parameter has a default in the code. A
 missing or wrong value stops the node with one FATAL line that names the key, and exit code 1. For
@@ -112,25 +117,84 @@ example, without `output_dir`: `[FATAL] [accumulator]: output_dir is missing fro
 
 ### A cloud message
 
+Point-LIO sends each scan and the pose of the robot for that scan on two topics, with the same stamp.
+The node needs both: the pose says where the lidar stood, and the range correction needs that point.
+
 .mermaid
     sequenceDiagram
       participant P as Point-LIO
       participant N as on_cloud
       participant C as shell/ros/messages
-      participant V as VoxelMap
+      participant T as Trajectory
+      participant Q as waiting scans
       P->>N: /cloud_registered
       N->>C: from_message(message)
       C-->>N: list of Point x y z intensity, the ones not finite dropped
       N->>N: first scan: keep frame_id and the stamp
       N->>N: later scan with another frame_id: warn and drop it
-      N->>V: add_scan(points)
-      V-->>N: how many cubes were new
       N->>N: remember the stamp of this scan
+      N->>T: find(stamp)
+      alt pose with this stamp is there
+        T-->>N: the pose
+        N->>N: add_to_map(points, pose)
+      else not yet
+        N->>Q: wait, at most 10 scans, the oldest is dropped with a warning
+      end
 
 A cloud that cannot be read (its data is shorter than `width * height * point_step`, or a field is
 missing) is logged and skipped. A point that is not a number (NaN or infinity) is dropped while the
 cloud is read, as in `preprocessor`: one NaN would spoil a cube's mean for good. The first scan fixes the map frame and the name of the save folder.
 Every log line "Voxels N, added M points from cloud" comes at most every 2 s.
+
+ROS does not promise which of the two messages comes first, so a scan may wait. Example, stamps in
+seconds, made up:
+
+| Arrives | What happens |
+|---|---|
+| pose 10.0 | stored |
+| scan 10.0 | its pose is there: goes into the map now |
+| scan 10.1 | no pose 10.1 yet: waits |
+| pose 10.1 | stored; scan 10.1 finds it and goes into the map |
+| scan 10.3 | waits |
+| pose 10.4 (10.3 was lost) | scan 10.3 is older than this pose and has no pose: dropped, warning `cloud dropped: no pose with its stamp` |
+
+Poses come in order, so a waiting scan older than the newest pose will never find one. On the
+2026-11-03 room walk no scan was dropped.
+
+### The range correction
+
+The lidar reads every distance about 12.8 cm too long (`range_offset`, measured against a wall).
+Point-LIO is left alone: it keeps its track better without the correction. So the node corrects the
+points after Point-LIO, when they are already in the map frame.
+
+`add_to_map` does two steps for each scan:
+
+1. **Where was the lidar?** `lidar_center(pose, lidar_in_base_link)`. The pose is the robot's
+   centre (`base_link`). The lidar sits 28.22 cm ahead of it, so that offset is turned the way the
+   robot faces and added to the position.
+2. **Move each point back.** `apply_offset(centre, point, range_offset)` moves the point
+   `range_offset` metres along the line from the lidar to the point, towards the lidar. A point
+   closer than `range_offset` stays as it is (Point-LIO already drops points within 0.5 m).
+
+.mermaid
+    flowchart TB
+      pose["pose: position + turn"] --> lc["lidar_center"]
+      mount["lidar_in_base_link (0.2822, 0, 0)"] --> lc
+      lc --> c["lidar centre in the map"]
+      c --> ao["apply_offset, every point"]
+      off["range_offset 0.128"] --> ao
+      ao --> vm["VoxelMap::add_scan"]
+
+**Example.** Robot at (5, 0, 0) facing +x: the lidar is at (5.2822, 0, 0). A wall point at
+(7.2822, 0, 0) is 2 m away and becomes (7.1542, 0, 0). If the robot faces +y (turned 90 degrees
+left), the lidar is at (5, 0.2822, 0) instead.
+
+Why not the robot centre as the start of the ray: for a point 1 m to the side, the ray would point
+about 15 degrees wrong, and the point would move about 3.5 cm sideways.
+
+**Real numbers.** On the 2026-11-03 room (600 x 790 cm by tape), the map measures 627 x 810 cm
+without the correction and 602 x 798 cm with it. Point-LIO's drift at the end of the loop is 5 cm in
+both cases.
 
 ### The voxel map
 
@@ -181,6 +245,7 @@ Nothing is sent from the callbacks. They only store. A timer sends what was stor
       P->>N: /aft_mapped_to_init
       N->>S: add(pose)
       S->>S: skip it if the stamp is not newer than the last one
+      N->>N: waiting scans with a stamp up to this pose: find their pose, add_to_map or drop
       Note over N: every 0.5 s, delta timer
       N->>V: take_changed_voxels
       V-->>N: the mean of each pending cube, and the list is emptied
@@ -252,6 +317,7 @@ writes nothing. A failed save is logged and does not crash the node.
       class Pose
       AccumulatorNode *-- VoxelMap : map_
       AccumulatorNode *-- Trajectory : trajectory_
+      AccumulatorNode ..> Point : waiting scans
       VoxelMap *-- VoxelKey : many, one per cube
       VoxelMap ..> Point : add_scan takes a list
       VoxelMap ..> Voxel : take_changed_voxels and all give a list
@@ -261,10 +327,11 @@ writes nothing. A failed save is logged and does not crash the node.
 | File | Does |
 |---|---|
 | `main` | Starts the node, spins, then calls `save_at_exit` |
-| `shell/ros/node` | The two callbacks, the delta timer, the `get_map` service, the save at exit |
+| `shell/ros/node` | The two callbacks, the waiting scans, the delta timer, the `get_map` service, the save at exit |
 | `shell/ros/messages` | `PointCloud2` message to a list of `Point` (points not finite dropped), and a list of `Voxel` to a message |
 | `core/voxel_map` | `Point` (goes in), `Voxel` (the mean and `num_scan_seen`, comes out), `VoxelKey`, the hash, `VoxelStatistics`, and `VoxelMap` with `add_scan`, `take_changed_voxels`, `all` |
-| `core/trajectory` | `Pose`, and `Trajectory` with `add` and `write_tum` |
+| `core/trajectory` | `Pose`, and `Trajectory` with `add`, `find` (the pose with one exact stamp) and `write_tum` |
+| `core/offset` | `lidar_center` (where the lidar was) and `apply_offset` (move a point back along its ray) |
 | `shell/io/map_io` | The run folder name, the PCD writer, the TUM writer |
 
 The message types are in the small package `accumulator_interfaces`: `MapDelta.msg` (header, `run_id`, `seq`,
@@ -295,6 +362,8 @@ All are required and read-only, read once at start-up. A missing one stops the n
 | `voxel_size` | required | 0.05 | m. Side of a cube. Must be above 0 |
 | `delta_rate_hz` | required | 2.0 | How often the new cubes are sent. Above 0 |
 | `output_dir` | required | set by the launch file | Folder for the runs. Must not be empty |
+| `range_offset` | required | 0.128 | m. How much too long the lidar reads every distance. 0 turns the correction off. Not negative |
+| `lidar_in_base_link` | required | [0.2822, 0.0, 0.0] | m. Lidar centre in the robot frame, fixed by the mount. Exactly 3 values |
 
 ## Topics and services
 
@@ -321,9 +390,9 @@ whole chain was also checked by replaying a bag on the laptop. The steps are in
 
 | Check | Real result |
 |---|---|
-| Points in `map.pcd` | 44,641 and 44,729 in two runs |
+| Points in `map.pcd` | 41,224 (44,641 and 44,729 before the range correction) |
 | Lines in `trajectory.tum` | 297 |
-| x of the last pose | 5.33 to 5.35 m, the tape says 5.40 m |
+| x of the last pose | 5.33 m, the tape says 5.40 m |
 | Last `seq` | about 150, depends on timing |
 
 If the map has about 18,700 points and the end is at x 7.36 m, Point-LIO ran with the old 0.5 m filter
@@ -335,6 +404,7 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 |---|---|---|
 | Ctrl-C logs `map is empty, nothing saved` | No scan arrived | Check `ros2 topic hz /cloud_registered` |
 | `Frame ID mismatch: expected camera_init` | Something else publishes on `/cloud_registered` | `ros2 topic info -v /cloud_registered` |
+| `cloud dropped: no pose with its stamp` | A pose never arrived, or poses lag more than 10 scans | `ros2 topic hz /aft_mapped_to_init`: it must match `/cloud_registered` |
 
 ## Known gaps
 
@@ -345,3 +415,9 @@ size. Check `filter_size_surf` and `filter_size_map` in `point_lio.yaml`.
 - **A run is lost if the node is killed.** The map is only in memory and is saved on Ctrl-C. A crash
   or `kill -9` loses the run.
 - **A scan with another frame is dropped with a warning only.** The warning comes at most every 2 s.
+- **`range_offset` comes from one surface.** 0.128 m was measured on glossy cabinets; the error
+  grows with how bright the return is. A model with brightness did not do better on the 2026-11-03
+  room (604 x 798 cm against 602 x 798 cm), so one number is used. Check it on a matte wall.
+- **The lidar position is written twice.** `lidar_in_base_link` repeats the translation of
+  `lidar_to_base_link` in the calibration file of `preprocessor`. Moving the lidar means changing
+  both.

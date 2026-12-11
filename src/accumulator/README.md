@@ -9,6 +9,10 @@ Collects Point-LIO's output into one map and one path, and saves both to disk.
   wall again with every scan; each cube keeps the mean of all the points that land in it, and
   `num_scan_seen`, the number of scans that hit it. A wall seen from many places scores high, noise
   and people passing by score 1 or 2, so a consumer can drop them.
+- **Range correction:** the lidar reads every distance about 12.8 cm too long. Each scan waits for
+  the pose with its stamp, then every point moves `range_offset` metres back towards where the
+  lidar was (`lidar_in_base_link` turned with the pose). On the 2026-11-03 room (600 x 790 cm by
+  tape) the map goes from 627 x 810 cm to 602 x 798 cm.
 - **Out, while running:**
 
 | Name | Kind | What |
@@ -84,7 +88,7 @@ ros2 run calibration calibration --ros-args \
 Wait for this line from accumulator:
 
 ```
-[accumulator]: voxel size 0.050 m, delta 2.0 Hz, run_id ..., output_dir .../maps
+[accumulator]: voxel size 0.050 m, delta 2.0 Hz, range offset 0.128 m, run_id ..., output_dir .../maps
 ```
 
 ### 4. Terminal 2: watch the deltas
@@ -119,7 +123,7 @@ When the bag has finished, press Ctrl-C in terminal 2, then in terminal 1. accum
 way out and terminal 1 prints:
 
 ```
-[accumulator]: saved 44641 points and 297 poses to /home/nick/Documents/Uni/thesis/maps/2026-10-19T14:35:23
+[accumulator]: saved 41224 points and 297 poses to /home/nick/Documents/Uni/thesis/maps/2026-10-19T14:35:23
 ```
 
 If that folder already exists from an earlier replay, the new one is `..._1`. Point-LIO ends with
@@ -138,14 +142,14 @@ wc -l < $RUN/trajectory.tum
 tail -1 $RUN/trajectory.tum
 ```
 
-What a correct run gives (measured on 2026-10-28, body IMU, calibration from
-`2026-10-19_calibration_03`; two runs gave 44641 and 44729 points):
+What a correct run gives (measured on 2026-12-11, body IMU, calibration from
+`2026-10-19_calibration_03`, `range_offset` 0.128):
 
 | Check | Expected | Why it matters |
 |---|---|---|
-| `POINTS` in `map.pcd` | about 44,700 | one point per 5 cm cube of the walk |
+| `POINTS` in `map.pcd` | about 41,200 | one point per 5 cm cube of the walk |
 | lines in `trajectory.tum` | 297 | one pose per scan Point-LIO processed |
-| last line, 2nd column (x) | 5.33 to 5.35 | Point-LIO's end of the walk; the tape says 5.40 m |
+| last line, 2nd column (x) | about 5.33 | Point-LIO's end of the walk; the tape says 5.40 m |
 | last `seq` in terminal 2 | about 150 | depends on timing; only the gaps matter |
 
 If `POINTS` is about 18,700 and x is about 7.36, Point-LIO ran with the old 0.5 filter size: check
@@ -164,4 +168,5 @@ doubled.
 | Ctrl-C logs `map is empty, nothing saved` | no scan arrived | is Point-LIO running? `ros2 topic hz /cloud_registered` while the bag plays |
 | terminal 2 prints nothing | the bag is not playing, or the terminals use different `ROS_DOMAIN_ID` / RMW | check the exports in all terminals |
 | `Frame ID mismatch: expected camera_init, got ...` | something else publishes on `/cloud_registered` | find it with `ros2 topic info -v /cloud_registered` |
+| `cloud dropped: no pose with its stamp` | a pose never came, or poses lag more than 10 scans | `ros2 topic hz /aft_mapped_to_init` must match `/cloud_registered` |
 | `ros2 node list` shows nodes that you stopped | the ROS 2 daemon remembers old nodes | `ros2 node list --no-daemon`, or `ros2 daemon stop` |
