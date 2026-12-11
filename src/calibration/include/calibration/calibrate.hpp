@@ -39,9 +39,8 @@ namespace calibration {
         // lidar mount, robot still: /utlidar/cloud against /utlidar/cloud_base. p_base_link = R p_lidar + t.
         RigidFit lidar_to_base_link;
         std::size_t scans = 0;
-        Plane floor;                   // lidar frame, found with the range offset still in it
+        Plane floor;                   // lidar frame
         double stance_tilt_deg = 0.0;  // floor normal after lidar_to_base_link, against +z
-        RangeOffset range;             // lidar range error, from the bending of the floor
 
         // body IMU of /sportmodestate, robot still: the IMU preprocessor gives Point-LIO. Its
         // axes are the base_link axes, so it needs no rotation.
@@ -57,7 +56,7 @@ namespace calibration {
         bool passed() const;  // every check passed
     };
 
-    /// The whole calibration from the buffer's data: lidar mount and floor, range offset, body IMU
+    /// The whole calibration from the buffer's data: lidar mount and floor, body IMU
     /// bias and scale, then the checks against `limits`. Throws std::runtime_error naming what is
     /// missing: no matched lidar point, no floor, no still sample of the body IMU.
     Calibration calibrate(const CalibrationData &data, const Limits &limits = Limits{});

@@ -21,6 +21,18 @@ namespace accumulator {
             EXPECT_EQ(trajectory.poses().back().stamp_ns, 3);
         }
 
+        TEST(Trajectory, FindsOnlyTheExactStamp)
+        {
+            Trajectory trajectory;
+            trajectory.add(Pose{10, 1.0});
+            trajectory.add(Pose{20, 2.0});
+
+            ASSERT_NE(trajectory.find(10), nullptr);
+            EXPECT_EQ(trajectory.find(10)->x, 1.0);
+            EXPECT_EQ(trajectory.find(15), nullptr);
+            EXPECT_EQ(trajectory.find(30), nullptr);
+        }
+
         // the nanoseconds keep their leading zeros: 1 s + 1 ns is not 1.1 s
         TEST(Trajectory, TumLineKeepsEveryNanosecond)
         {

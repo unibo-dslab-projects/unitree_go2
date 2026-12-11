@@ -2,16 +2,15 @@
 
 # calibration
 
-`calibration` measures how the lidar is mounted on the Unitree Go2, how far off the body IMU reads,
-and how much too long the lidar measures. It writes the result into a ROS 2 parameter file, and
+`calibration` measures how the lidar is mounted on the Unitree Go2 and how far off the body IMU reads.
+It writes the result into a ROS 2 parameter file, and
 `preprocessor` reads that file.
 
 **What.** One program (`ros2 run calibration calibration`). The robot stands still for 30 s while
 the program records its sensors. Nothing moves. Then it computes a few numbers:
 
 - where the lidar sits on the robot, and how it is rotated;
-- the bias and the scale error of the body IMU;
-- how much too long the lidar measures every distance.
+- the bias and the scale error of the body IMU.
 
 **Why.** Point-LIO builds the map from the lidar cloud and the IMU. Both must be in the same frame,
 the `base_link` frame, and their numbers must be right. A wrong rotation bends the whole map.
@@ -21,8 +20,8 @@ the code. On our firmware that rotation is wrong by about 25 deg, and their meth
 Here every rotation is measured, and every result is checked. If one check fails, **no file is
 written**, so a bad calibration cannot reach the map by accident.
 
-**When.** Before every mapping session, at the spot where the map starts. The range offset belongs to
-the floor under the robot, and the gyroscope bias drifts over time. `map.sh` refuses a calibration
+**When.** Before every mapping session, at the spot where the map starts: the gyroscope bias
+drifts over time. `map.sh` refuses a calibration
 older than 15 minutes.
 
 ## Where it sits
@@ -55,7 +54,6 @@ All from the still robot.
 | `lidar_to_base_link` | Rotation and position of the lidar on the robot | `/utlidar/cloud` against its `base_link`-frame copy `/utlidar/cloud_base` | yes |
 | Floor against gravity | Angle between the floor the lidar sees (after `lidar_to_base_link`) and the gravity the body IMU feels. This checks `lidar_to_base_link` by other means | The floor in the raw cloud, `/sportmodestate` | no, check only |
 | Stance tilt | Angle between the floor and `base_link` +z: how the robot happens to stand | The floor in the raw cloud | no, report only |
-| `range_offset` | The lidar measures every distance this much too long | How the flat floor bends into a bowl | yes |
 | `body_imu.gyro_bias` | What the body gyroscope shows when still | `/sportmodestate` | yes |
 | `body_imu.accel_scale` | `9.81` divided by what the still body accelerometer reads | `/sportmodestate` | yes |
 
@@ -108,7 +106,7 @@ An arrow means "uses".
         buf["buffer: CalibrationBuffer"]
         cal["calibrate: the calibration and checks"]
         fit["fitting: Kabsch fit"]
-        flo["floor: RANSAC plane, range offset"]
+        flo["floor: RANSAC plane"]
         imu["imu_fit: mean and std"]
         rep["report: text and yaml"]
       end
@@ -265,10 +263,7 @@ partner.
         sba["still_body_accel"]
       end
       lp -->|"1 fit_rigid"| l2b["lidar_to_base_link"]
-      fp -->|"1 find_floor"| plane["bowl plane"]
-      plane -->|"1 fit_range_offset"| ro["range_offset"]
-      ro -->|"1 shorten, find_floor"| flat["flat floor"]
-      flat -.->|"10 rounds"| ro
+      fp -->|"1 find_floor"| flat["floor plane"]
       flat --> up["floor up, base_link frame"]
       l2b --> up
       up --> stance["stance tilt, report only"]
@@ -314,30 +309,22 @@ the fit keeps it. An 8 cm band (about 3x the noise) holds the whole floor, the f
 the true plane, and a few rounds settle it. The random seed is fixed and at most 40000 points are
 used.
 
-*Range offset and the floor, together.* If every distance is too long by `o`, a flat floor looks
-like a bowl. A point whose ray hits the floor at angle `a` from the vertical appears at
-`h + o * cos(a)` instead of `h`. `fit_range_offset` fits `h` and `o` by least squares. Example
-from the formula: with `h` = 0.33 m and `o` = 0.11 m, the point straight below reads 0.44 m deep,
-and a point at 60 deg reads 0.33 + 0.11 * 0.5 = 0.385 m.
+*Lidar range error.* Every lidar range reads about 0.1 m too long, so a flat floor looks like a
+shallow bowl. The floor is fitted as the lidar sees it anyway. On our six calibration bags floor
+against gravity stays at 0.22 to 0.58 deg, well under the 1.1 deg limit. Taking the error out of the
+floor first, as an earlier version did, gave 0.34 to 0.69 deg: no better.
 
-The lidar sees only the front of that bowl, so the plane through it tilts, and `o` measured along
-the tilted normal comes out short. The two depend on each other, so `calibrate` alternates them,
-10 rounds:
+The range error itself is not measured here. Over the floor it read 0.082 to 0.101 m from one bag
+to the next; against a wall at taped distances 0.11 to 0.14 m, more on glossy surfaces. One floor
+cannot pin it down. The map is corrected in [accumulator](./accumulator.qd), with a fixed 0.128 m.
 
-1. measure `o` against the current plane;
-2. shorten every floor point by `o` (as `preprocessor` does), so the floor is flat again;
-3. find the floor in those points: the **flat floor**.
+What the refits bought, real, on `2026-11-30_calibration_02` with six random seeds: floor against
+gravity 0.65 to 1.54 deg with one refit in 3 cm. The robot had computed 1.21 deg live on that bag
+and refused it.
 
-Synthetic test, `o` = 0.12 m, floor seen only ahead: without the rounds the plane tilts 0.99 deg
-and `o` reads 0.074 m; with them, under 0.01 deg and 0.1200 m.
-
-What both fixes bought, real, on `2026-11-30_calibration_02` with six random seeds: floor against
-gravity 0.65 to 1.54 deg with one refit in 3 cm; 0.50 to 0.61 deg with both fixes. The robot had
-computed 1.21 deg live on that bag and refused it.
-
-The flat floor normal is turned by `lidar_to_base_link` into the `base_link` frame: **floor up**. Its angle to `base_link` +z
+The floor normal is turned by `lidar_to_base_link` into the `base_link` frame: **floor up**. Its angle to `base_link` +z
 is the **stance tilt**, how the robot happens to stand. It changes every time the robot stands up
-(1.02 to 2.09 deg on the same robot), so it is only a report line. The real check needs gravity, so
+(0.73 to 2.11 deg on the same robot), so it is only a report line. The real check needs gravity, so
 it comes after step 2.
 
 #### 2. Body IMU, robot still
@@ -395,12 +382,10 @@ take `1` for an integer and `1e-05` for a string, and an array must not mix type
       class Check
       class RigidFit
       class Plane
-      class RangeOffset
       class VectorStats
       CalibrationBuffer *-- CalibrationData : fills
       Calibration *-- RigidFit : lidar_to_base_link
       Calibration *-- Plane : floor
-      Calibration *-- RangeOffset : range
       Calibration *-- VectorStats : gyro bias and accel
       Calibration *-- Check : checks
       Limits ..> Check : sets the limits
@@ -410,9 +395,9 @@ take `1` for an integer and `1e-05` for a string, and an array must not mix type
 |---|---|---|
 | `buffer` | `CalibrationBuffer`: samples of the still phase, scans matched with their copy | no |
 | `fitting` | Kabsch rigid fit (points) | no |
-| `floor` | RANSAC floor plane with repeated least-squares refits, range offset, angle between two directions | no |
+| `floor` | RANSAC floor plane with repeated least-squares refits, angle between two directions | no |
 | `imu_fit` | Mean and std of 3D samples | no |
-| `calibrate` | The whole calibration: floor and range offset in rounds, then the checks | no |
+| `calibrate` | The whole calibration: mount, floor, body IMU, then the checks | no |
 | `report` | The report lines and the parameter file | no |
 | `messages` | Topic names, message conversions | yes |
 | `bag_source` | `read_bag()`: a bag into the buffer | yes |
@@ -451,7 +436,6 @@ preprocessor:
     body_imu:
       gyro_bias: {x, y, z}
       accel_scale: <about 1.04>
-    range_offset: <metres>
 ```
 
 Convention: `p_base_link = R * p_sensor + t`, `R` row-major, `base_link` frame x forward, y left, z up. The body
@@ -461,7 +445,6 @@ IMU needs no rotation: `/sportmodestate` already uses the `base_link` axes.
     flowchart LR
       yaml[(calibration.yaml)] -->|"lidar_to_base_link"| cl["cloud: lidar frame to base_link frame"]
       yaml -->|"body_imu"| im["IMU: remove bias, scale accelerometer"]
-      yaml -.->|"range_offset"| ro["cloud: every lidar range shortened by it"]
 
 ## Build and test
 
@@ -489,30 +472,25 @@ Real numbers.
 2026-10-13, bags `calib` and `standstill` merged with phase messages (all checks PASS):
 
 - `lidar_to_base_link` = R_y(165 deg) R_z(-123 deg), t = (0.282, 0, 0), error rms 0.000 mm.
-- `range_offset` 0.110 m, lidar 0.330 m above the floor.
 
-Six calibration bags, all run on 2026-11-30 with the code above. The 2026-11-30 ones: 01 and 02 on
+Six calibration bags, all run on 2026-12-10 with the code above. The 2026-11-30 ones: 01 and 02 on
 one spot (A), the robot sat down and stood up in between; 03 on another spot (B) of the same room.
 
-| Bag | Stance tilt | Floor against gravity | `range_offset` | Stillness, rad/s | `accel_scale` | Result |
-|---|---|---|---|---|---|---|
-| `2026-10-19_calibration_01` | 1.78 deg | 0.58 deg | 0.091 m | 0.008 | 1.0420 | PASS |
-| `2026-10-19_calibration_02` | 2.09 deg | 0.34 deg | 0.090 m | 0.077 | 1.0394 | FAIL: stillness |
-| `2026-10-19_calibration_03` | 1.02 deg | 0.53 deg | 0.101 m | 0.010 | 1.0385 | PASS |
-| `2026-11-30_calibration_01`, A | 1.15 deg | 0.50 deg | 0.082 m | 0.009 | 1.0411 | PASS |
-| `2026-11-30_calibration_02`, A | 1.14 deg | 0.50 deg | 0.085 m | 0.009 | 1.0402 | PASS |
-| `2026-11-30_calibration_03`, B | 1.20 deg | 0.69 deg | 0.093 m | 0.008 | 1.0398 | PASS |
+| Bag | Stance tilt | Floor against gravity | Stillness, rad/s | `accel_scale` | Result |
+|---|---|---|---|---|---|
+| `2026-10-19_calibration_01` | 2.11 deg | 0.38 deg | 0.008 | 1.0420 | PASS |
+| `2026-10-19_calibration_02` | 1.42 deg | 0.58 deg | 0.077 | 1.0394 | FAIL: stillness |
+| `2026-10-19_calibration_03` | 0.73 deg | 0.53 deg | 0.010 | 1.0385 | PASS |
+| `2026-11-30_calibration_01`, A | 0.74 deg | 0.22 deg | 0.009 | 1.0411 | PASS |
+| `2026-11-30_calibration_02`, A | 0.82 deg | 0.34 deg | 0.009 | 1.0402 | PASS |
+| `2026-11-30_calibration_03`, B | 0.75 deg | 0.24 deg | 0.008 | 1.0398 | PASS |
 
-- Floor against gravity stays at 0.34 to 0.69 deg whatever the stance tilt. The mount is fine, and
-  the 1.1 deg limit has about 0.4 deg of margin.
-- Spot A gives 0.50 deg twice, spot B 0.69 deg. The 0.19 deg between them is the floor itself.
+- Floor against gravity stays at 0.22 to 0.58 deg whatever the stance tilt. The mount is fine, and
+  the 1.1 deg limit has about 0.5 deg of margin.
 - Gyro bias about (-0.010, 0.011, -0.004) rad/s in all six.
 
 ## Known gaps
 
-- **`range_offset` may depend on the distance.** `preprocessor` subtracts one constant from every
-  range. Over all floor points it reads 0.082 to 0.101 m. Over the floor within 1.6 m only, an
-  earlier analysis gave 0.128 m. Check it against a wall at taped distances.
 - **The lidar mount is the firmware's value,** not an independent measurement. Floor against
   gravity is the only independent check.
 - **The floor comes from a random sample.** Different seeds on one bag agree within about 0.1 deg,

@@ -1,4 +1,5 @@
 #include "accumulator/shell/ros/node.hpp"
+#include "accumulator/core/offset.hpp"
 #include "accumulator/shell/io/map_io.hpp"
 #include "accumulator/shell/ros/messages.hpp"
 
@@ -14,6 +15,7 @@ namespace accumulator {
         constexpr int kInputQueueSize = 100;
         constexpr int kDeltaQueueSize = 25;
         constexpr int kLogPeriodMs = 2'000;
+        constexpr std::size_t kMaxPendingClouds = 10;
 
         rcl_interfaces::msg::ParameterDescriptor read_only()
         {
@@ -57,6 +59,24 @@ namespace accumulator {
             return output_dir;
         }
 
+        double declare_range_offset(rclcpp::Node &node)
+        {
+            const double range_offset_metres = declare_required<double>(node, "range_offset");
+            if (range_offset_metres < 0.0) {
+                throw std::invalid_argument("range_offset must not be negative");
+            }
+            return range_offset_metres;
+        }
+
+        Point declare_lidar_in_base_link(rclcpp::Node &node)
+        {
+            const auto xyz = declare_required<std::vector<double>>(node, "lidar_in_base_link");
+            if (xyz.size() != 3) {
+                throw std::invalid_argument("lidar_in_base_link must have 3 values: x, y, z");
+            }
+            return {static_cast<float>(xyz[0]), static_cast<float>(xyz[1]), static_cast<float>(xyz[2])};
+        }
+
         std::chrono::nanoseconds period_of(double rate_hz)
         {
             return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::seconds(1) / rate_hz);
@@ -73,6 +93,8 @@ namespace accumulator {
     {
         const double delta_rate_hz = declare_rate(*this, "delta_rate_hz");
         output_dir_ = declare_output_dir(*this);
+        range_offset_metres_ = declare_range_offset(*this);
+        lidar_in_base_link_ = declare_lidar_in_base_link(*this);
 
         run_id_ = std::random_device{}();
 
@@ -85,15 +107,16 @@ namespace accumulator {
         delta_pub_ = create_publisher<accumulator_interfaces::msg::MapDelta>(
             "~/delta", rclcpp::QoS(rclcpp::KeepLast(kDeltaQueueSize)).reliable());
         get_map_srv_ = create_service<accumulator_interfaces::srv::GetMap>(
-            "~/get_map",
-            [this](
-                const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> request,
-                std::shared_ptr<accumulator_interfaces::srv::GetMap::Response> response) { on_get_map(request, response); });
+            "~/get_map", [this](
+                             const std::shared_ptr<accumulator_interfaces::srv::GetMap::Request> request,
+                             std::shared_ptr<accumulator_interfaces::srv::GetMap::Response> response) {
+                on_get_map(request, response);
+            });
         delta_timer_ = create_wall_timer(period_of(delta_rate_hz), [this]() { publish_delta(); });
 
         RCLCPP_INFO(
-            get_logger(), "voxel size %.3f m, delta %.1f Hz, run_id %u, output_dir %s", map_.voxel_size(),
-            delta_rate_hz, run_id_, output_dir_.c_str());
+            get_logger(), "voxel size %.3f m, delta %.1f Hz, range offset %.3f m, run_id %u, output_dir %s",
+            map_.voxel_size(), delta_rate_hz, range_offset_metres_, run_id_, output_dir_.c_str());
     }
 
     void AccumulatorNode::on_cloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr &message)
@@ -120,8 +143,27 @@ namespace accumulator {
             return;
         }
 
-        const std::size_t added = map_.add_scan(points);
         newest_stamp_ = message->header.stamp;
+        const std::int64_t stamp_ns = to_nanoseconds(message->header.stamp);
+        if (const Pose *pose = trajectory_.find(stamp_ns)) {
+            add_to_map(std::move(points), *pose);
+            return;
+        }
+
+        pending_clouds_.push_back(PendingCloud{stamp_ns, std::move(points)});
+        if (pending_clouds_.size() > kMaxPendingClouds) {
+            pending_clouds_.pop_front();
+            RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), kLogPeriodMs, "cloud dropped: no pose with its stamp");
+        }
+    }
+
+    void AccumulatorNode::add_to_map(std::vector<Point> points, const Pose &pose)
+    {
+        const Point center = lidar_center(pose, lidar_in_base_link_);
+        for (Point &point : points) {
+            point = apply_offset(center, point, static_cast<float>(range_offset_metres_));
+        }
+        const std::size_t added = map_.add_scan(points);
 
         RCLCPP_INFO_THROTTLE(
             get_logger(), *get_clock(), kLogPeriodMs, "Voxels %zu, added %zu points from cloud", map_.size(), added);
@@ -143,6 +185,18 @@ namespace accumulator {
                 orientation.z,
                 orientation.w,
             });
+
+        // clouds stamped up to this pose either match one now or never will
+        const std::int64_t stamp_ns = to_nanoseconds(message->header.stamp);
+        while (!pending_clouds_.empty() && pending_clouds_.front().stamp_ns <= stamp_ns) {
+            PendingCloud cloud = std::move(pending_clouds_.front());
+            pending_clouds_.pop_front();
+            if (const Pose *pose = trajectory_.find(cloud.stamp_ns)) {
+                add_to_map(std::move(cloud.points), *pose);
+            } else {
+                RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), kLogPeriodMs, "cloud dropped: no pose with its stamp");
+            }
+        }
     }
 
     void AccumulatorNode::publish_delta()

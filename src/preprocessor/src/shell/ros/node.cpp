@@ -92,8 +92,6 @@ namespace preprocessor {
             calibration.body_imu.gyro_bias.z() = declare_float(node, "body_imu.gyro_bias.z");
             calibration.body_imu.accel_scale = declare_float(node, "body_imu.accel_scale");
 
-            calibration.range_offset = declare_float(node, "range_offset");
-
             return calibration;
         }
 
@@ -107,8 +105,7 @@ namespace preprocessor {
                 << ", translation " << calibration.lidar_to_base_link.translation().transpose().format(one_line)
                 << " m\n"
                 << "body_imu gyro_bias " << calibration.body_imu.gyro_bias.transpose().format(one_line)
-                << " rad/s, accel_scale " << calibration.body_imu.accel_scale << '\n'
-                << "range_offset " << calibration.range_offset << " m";
+                << " rad/s, accel_scale " << calibration.body_imu.accel_scale;
 
             return out.str();
         }
@@ -148,7 +145,7 @@ namespace preprocessor {
     {
         const std::size_t points_in = points.size();
 
-        points = preprocess_cloud(std::move(points), calibration_.lidar_to_base_link, calibration_.range_offset);
+        points = lidar_to_base_link(std::move(points), calibration_.lidar_to_base_link);
 
         std_msgs::msg::Header header = input_header;
         header.frame_id = kBaseFrame;

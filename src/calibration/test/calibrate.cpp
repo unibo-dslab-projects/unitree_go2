@@ -43,9 +43,8 @@ Eigen::Vector3d body_imu_still_accel()
     return Eigen::AngleAxisd(radians(0.5), Eigen::Vector3d::UnitX()) * Eigen::Vector3d(0.0, 0.0, 9.42);
 }
 
-// Everything a Go2 standing still gives the buffer, with every lidar range `range_offset` metres
-// too long.
-CalibrationData go2_data(double range_offset = 0.0)
+// Everything a Go2 standing still gives the buffer.
+CalibrationData go2_data()
 {
     CalibrationData data;
     const Eigen::Matrix3d lidar_to_base_link = go2_lidar_to_base_link();
@@ -53,8 +52,7 @@ CalibrationData go2_data(double range_offset = 0.0)
     // A 4 x 4 m floor 0.39 m below the lidar; the firmware copies each seen point into the base_link frame.
     for (int i = -20; i <= 20; ++i) {
         for (int j = -20; j <= 20; ++j) {
-            const Eigen::Vector3d truth = lidar_to_base_link.transpose() * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
-            const Eigen::Vector3d seen = truth * (1.0 + range_offset / truth.norm());
+            const Eigen::Vector3d seen = lidar_to_base_link.transpose() * Eigen::Vector3d(0.1 * i, 0.1 * j, -0.39);
             data.lidar_points.push_back(seen);
             data.base_link_points.push_back(lidar_to_base_link * seen + lidar_position());
             data.floor_points.push_back(seen);
@@ -89,8 +87,7 @@ TEST(Calibrate, RecoversEveryFrameOfASyntheticGo2)
     EXPECT_LT(angle_between_deg(c.lidar_to_base_link.rotation, go2_lidar_to_base_link()), 1e-4);
     EXPECT_LT((c.lidar_to_base_link.translation - lidar_position()).norm(), 1e-9);
     EXPECT_LT(c.stance_tilt_deg, 1e-3);
-    EXPECT_NEAR(c.range.offset, 0.0, 1e-6);
-    EXPECT_NEAR(c.range.distance, 0.39, 1e-6);
+    EXPECT_NEAR(c.floor.distance, 0.39, 1e-6);
     EXPECT_LT((c.body_gyro_bias.mean - body_imu_bias()).norm(), 1e-9);
     EXPECT_NEAR(c.accel_scale, 9.81 / 9.42, 1e-9);
     EXPECT_NEAR(c.floor_gravity_tilt_deg, 0.5, 1e-3);  // flat floor, so the same 0.5 deg as gravity
@@ -125,38 +122,6 @@ TEST(Calibrate, FailsTheFloorGravityCheckWhenGravityIsNotUp)
 
     EXPECT_FALSE(check_named(c, "floor against gravity, deg").passed());
     EXPECT_FALSE(c.passed());
-}
-
-// The firmware copies every point, offset included, so the mount fit stays exact while the floor
-// bends.
-TEST(Calibrate, MeasuresTheRangeOffsetFromTheFloor)
-{
-    const Calibration c = calibrate(go2_data(0.12));
-
-    EXPECT_NEAR(c.range.offset, 0.12, 0.01);
-    EXPECT_NEAR(c.range.distance, 0.39, 0.01);
-    EXPECT_LT(angle_between_deg(c.lidar_to_base_link.rotation, go2_lidar_to_base_link()), 1e-4);
-}
-
-// The L1 sees the floor ahead only, so the bowl a range offset makes is lopsided and a plane fitted
-// to it tilts. With the offset taken out first, the floor is flat again.
-TEST(Calibrate, FindsALevelFloorDespiteTheRangeOffset)
-{
-    CalibrationData data = go2_data(0.12);
-    const Eigen::Matrix3d lidar_to_base_link = go2_lidar_to_base_link();
-    std::vector<Eigen::Vector3d> floor_ahead;
-    for (const Eigen::Vector3d &point : data.floor_points) {
-        if ((lidar_to_base_link * point + lidar_position()).x() > 0.5) {
-            floor_ahead.push_back(point);
-        }
-    }
-    data.floor_points = floor_ahead;
-
-    const Calibration c = calibrate(data);
-
-    EXPECT_LT(c.stance_tilt_deg, 0.01);
-    EXPECT_NEAR(c.floor_gravity_tilt_deg, 0.5, 0.01);
-    EXPECT_NEAR(c.range.offset, 0.12, 1e-3);  // measured along the tilted bowl it read 0.074
 }
 
 TEST(Calibrate, FailsTheStillnessCheckWhenTheRobotWasNotStill)

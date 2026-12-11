@@ -4,7 +4,6 @@
 #include <cmath>
 #include <iterator>
 #include <random>
-#include <stdexcept>
 
 #include <Eigen/Eigenvalues>
 #include <Eigen/Geometry>  // cross()
@@ -98,52 +97,5 @@ namespace calibration {
         // rounding can push the cosine just past 1, where acos gives nan
         const double cosine = std::clamp(a.normalized().dot(b.normalized()), -1.0, 1.0);
         return std::acos(cosine) * 180.0 / EIGEN_PI;
-    }
-
-    RangeOffset fit_range_offset(const std::vector<Eigen::Vector3d> &points, const Plane &plane, double band)
-    {
-        // Sums for the 2 x 2 normal equations of distance_i = h + offset * c_i.
-        double n = 0.0;
-        double sum_c = 0.0;
-        double sum_d = 0.0;
-        double sum_cc = 0.0;
-        double sum_cd = 0.0;
-        for (const Eigen::Vector3d &point : points) {
-            // The normal points from the plane towards the lidar, so -normal . p is the distance
-            // of the point along the normal, and divided by the range it is cos(a).
-            const double distance = -plane.normal.dot(point);
-            const double range = point.norm();
-            if (std::abs(distance - plane.distance) > band || range <= 0.0) {
-                continue;
-            }
-            const double c = distance / range;
-            n += 1.0;
-            sum_c += c;
-            sum_d += distance;
-            sum_cc += c * c;
-            sum_cd += c * distance;
-        }
-
-        const double determinant = n * sum_cc - sum_c * sum_c;
-        if (n < 3.0 || determinant <= kMinCrossNorm) {
-            throw std::invalid_argument("fit_range_offset: needs 3 points seen at different angles");
-        }
-
-        RangeOffset result;
-        result.offset = (n * sum_cd - sum_c * sum_d) / determinant;
-        result.distance = (sum_d - result.offset * sum_c) / n;
-        result.points = static_cast<std::size_t>(n);
-
-        double squared_sum = 0.0;
-        for (const Eigen::Vector3d &point : points) {
-            const double distance = -plane.normal.dot(point);
-            const double range = point.norm();
-            if (std::abs(distance - plane.distance) <= band && range > 0.0) {
-                const double error = distance - (result.distance + result.offset * distance / range);
-                squared_sum += error * error;
-            }
-        }
-        result.residual = std::sqrt(squared_sum / n);
-        return result;
     }
 }

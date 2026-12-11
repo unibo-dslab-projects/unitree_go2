@@ -1,12 +1,6 @@
-# Parameters of accumulator. The top key must match the node name set in
-# stack.launch.py (accumulator): a different name makes ROS ignore the
-# whole file, and the node stops on the first missing parameter. Every
-# parameter is required. output_dir is set by the launch file (it needs
-# the home folder of the machine that runs the node).
 accumulator:
   ros__parameters:
-    # Side of one voxel (m): the map keeps at most one point per voxel.
-    # 0.05 on 2026-10-19_line_01: 45,195 points; 0.10: 14,476.
     voxel_size: 0.05
-    # How often new voxels are sent on delta.
     delta_rate_hz: 2.0
+    range_offset: 0.128
+    lidar_in_base_link: [0.2822, 0.0, 0.0]

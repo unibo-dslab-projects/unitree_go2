@@ -40,18 +40,4 @@ namespace calibration {
     /// expression converts to both, so one name would make every call ambiguous.
     double angle_between_directions_deg(const Eigen::Vector3d &a, const Eigen::Vector3d &b);
 
-    // A lidar whose every range reads `offset` metres too long bends a flat plane into a bowl: a
-    // point whose ray meets the plane normal at angle a appears at distance + offset * cos(a) from
-    // the lidar, deepest straight below.
-    struct RangeOffset {
-        double offset = 0.0;    // metres; the correction shortens every ray by this much
-        double distance = 0.0;  // the true distance from the lidar to the plane, metres
-        double residual = 0.0;  // rms of what the fit leaves, metres
-        std::size_t points = 0;
-    };
-
-    // least squares of distance_i = distance + offset * cos(a_i) over the points within `band`
-    // metres of the plane (found with the offset still in it). Throws std::invalid_argument with
-    // fewer than 3 such points or when they all see the plane at one angle.
-    RangeOffset fit_range_offset(const std::vector<Eigen::Vector3d> &points, const Plane &plane, double band = 0.08);
 }

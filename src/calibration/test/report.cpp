@@ -43,8 +43,7 @@ Calibration example()
     c.lidar_to_base_link.translation = Eigen::Vector3d(0.282, 0.0, 0.0);
     c.lidar_to_base_link.samples = 151577;
     c.scans = 100;
-    c.range.offset = 0.128;
-    c.range.distance = 0.316;
+    c.floor.distance = 0.316;
     c.body_gyro_bias.mean = Eigen::Vector3d(0.00001, -0.0000025, 0.0017);
     c.body_accel.mean = Eigen::Vector3d(0.0, 0.0, 9.42);
     c.accel_scale = 9.81 / 9.42;
@@ -60,7 +59,6 @@ TEST(ToParameterFile, WritesEveryParameterUnderTheNode)
     EXPECT_TRUE(contains(text, "preprocessor:\n  ros__parameters:\n    lidar_to_base_link:\n"));
     EXPECT_TRUE(contains(text, "      translation: [0.282000, 0.000000, 0.000000]\n"));
     EXPECT_TRUE(contains(text, "      accel_scale: 1.041401\n"));
-    EXPECT_TRUE(contains(text, "    range_offset: 0.1280\n"));
 }
 
 // Row-major, with a decimal point on every value: "1" would parse as an integer, and an array
@@ -103,7 +101,6 @@ TEST(Describe, MarksEveryCheckPassOrFail)
 
     EXPECT_TRUE(contains(text, "  PASS matched lidar points: 151577 (at least 1000)\n"));
     EXPECT_TRUE(contains(text, "  FAIL stillness (body gyroscope std), rad/s: 0.05 (at most 0.02)\n"));
-    EXPECT_TRUE(contains(text, "range_offset: 0.128 m"));
 }
 
 TEST(Describe, ShowsTheBodyAccelerometer)

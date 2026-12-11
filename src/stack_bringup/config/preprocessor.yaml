@@ -1,6 +1,6 @@
 # preprocessor settings edited by hand. The measured ones (lidar_to_base_link,
-# body_imu, range_offset) come from the calibration output, passed to the
-# launch file as calibration_file.
+# body_imu) come from the calibration output, passed to the launch file as
+# calibration_file.
 preprocessor:
   ros__parameters:
     robot: "go2"

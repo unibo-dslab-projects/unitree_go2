@@ -26,6 +26,7 @@ set(ros_dependencies accumulator_interfaces builtin_interfaces nav_msgs rclcpp s
 
 # The map and the path, without ROS and without PCL.
 add_library(accumulator_core STATIC
+    src/core/offset.cpp
     src/core/trajectory.cpp
     src/core/voxel_map.cpp
 )
@@ -58,6 +59,7 @@ if(BUILD_TESTING)
   ament_add_gtest(test_accumulator
     test/map_io.cpp
     test/messages.cpp
+    test/offset.cpp
     test/trajectory.cpp
     test/voxel_map.cpp
   )

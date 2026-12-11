@@ -12,8 +12,7 @@ namespace preprocessor {
     // convention: p_base_link = R * p_sensor + t. Body frame: x forward, y left, z up.
     struct SensorCalibration {
         Eigen::Isometry3f lidar_to_base_link = Eigen::Isometry3f::Identity();  // translation in m
-        ImuCalibration body_imu;    // the IMU of /sportmodestate, already in the base axes
-        float range_offset = 0.0F;  // m, subtracted from every lidar range (they read too long)
+        ImuCalibration body_imu;  // the IMU of /sportmodestate, already in the base axes
     };
 
     // turns the 9 numbers of a rotation parameter, row-major as calibration writes them,

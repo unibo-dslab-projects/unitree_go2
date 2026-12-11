@@ -264,6 +264,8 @@ that differ from CMU or that you may want to change:
 |---|---|---|
 | `voxel_size` | 0.05 m | One point per voxel. On `2026-10-19_line_01`: 45,195 points at 0.05, 14,476 at 0.10 |
 | `delta_rate_hz` | 2 | How often new voxels are sent |
+| `range_offset` | 0.128 m | How much too long the lidar reads every distance. Each point moves this much back towards the lidar |
+| `lidar_in_base_link` | [0.2822, 0, 0] m | Where the lidar sits on the robot. The same translation as in the calibration file |
 
 ### preprocessor.yaml
 
