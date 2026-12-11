@@ -10,6 +10,7 @@ namespace accumulator {
 
         constexpr float kTolerance = 1e-5F;
         constexpr float kOffsetMetres = 0.128F;
+        const Point kLidarInBaseLink{0.2822F, 0.0F, 0.0F};
 
         void expect_point_near(const Point &actual, const Point &expected)
         {
@@ -52,7 +53,8 @@ namespace accumulator {
 
         TEST(LidarCenter, AddsTheMountToTheRobotPosition)
         {
-            expect_point_near(lidar_center(Pose{0, 5.0, 0.0, 0.0}), Point{5.0F + lidar_in_base_link.x, 0.0F, 0.0F});
+            expect_point_near(
+                lidar_center(Pose{0, 5.0, 0.0, 0.0}, kLidarInBaseLink), Point{5.0F + kLidarInBaseLink.x, 0.0F, 0.0F});
         }
 
         // robot turned 90 deg left: the lidar, ahead of the robot, now sits on +y
@@ -61,8 +63,8 @@ namespace accumulator {
             const double half_sqrt2 = std::sqrt(0.5);
 
             expect_point_near(
-                lidar_center(Pose{0, 0.0, 0.0, 0.0, 0.0, 0.0, half_sqrt2, half_sqrt2}),
-                Point{0.0F, lidar_in_base_link.x, 0.0F});
+                lidar_center(Pose{0, 0.0, 0.0, 0.0, 0.0, 0.0, half_sqrt2, half_sqrt2}, kLidarInBaseLink),
+                Point{0.0F, kLidarInBaseLink.x, 0.0F});
         }
 
     }  // namespace

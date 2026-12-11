@@ -3,3 +3,4 @@ accumulator:
     voxel_size: 0.05
     delta_rate_hz: 2.0
     range_offset: 0.128
+    lidar_in_base_link: [0.2822, 0.0, 0.0]

@@ -68,6 +68,15 @@ namespace accumulator {
             return range_offset_metres;
         }
 
+        Point declare_lidar_in_base_link(rclcpp::Node &node)
+        {
+            const auto xyz = declare_required<std::vector<double>>(node, "lidar_in_base_link");
+            if (xyz.size() != 3) {
+                throw std::invalid_argument("lidar_in_base_link must have 3 values: x, y, z");
+            }
+            return {static_cast<float>(xyz[0]), static_cast<float>(xyz[1]), static_cast<float>(xyz[2])};
+        }
+
         std::chrono::nanoseconds period_of(double rate_hz)
         {
             return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::seconds(1) / rate_hz);
@@ -85,6 +94,7 @@ namespace accumulator {
         const double delta_rate_hz = declare_rate(*this, "delta_rate_hz");
         output_dir_ = declare_output_dir(*this);
         range_offset_metres_ = declare_range_offset(*this);
+        lidar_in_base_link_ = declare_lidar_in_base_link(*this);
 
         run_id_ = std::random_device{}();
 
@@ -149,7 +159,7 @@ namespace accumulator {
 
     void AccumulatorNode::add_to_map(std::vector<Point> points, const Pose &pose)
     {
-        const Point center = lidar_center(pose);
+        const Point center = lidar_center(pose, lidar_in_base_link_);
         for (Point &point : points) {
             point = apply_offset(center, point, static_cast<float>(range_offset_metres_));
         }

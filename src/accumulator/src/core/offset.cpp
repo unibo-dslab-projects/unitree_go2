@@ -18,7 +18,7 @@ namespace accumulator {
         return {center.x + ray_x * scale, center.y + ray_y * scale, center.z + ray_z * scale, point_scan.intensity};
     }
 
-    Point lidar_center(const Pose &pose)
+    Point lidar_center(const Pose &pose, const Point lidar_in_base_link)
     {
         // v' = v + 2w (u x v) + 2 u x (u x v), with u = (qx, qy, qz): rotation by a unit quaternion
         const double vx = lidar_in_base_link.x;
