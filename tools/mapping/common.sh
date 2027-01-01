@@ -7,6 +7,7 @@
 #   BAG_DIR          bags (default ~/bags)
 #   MAP_DIR          maps, one folder per run (default ~/maps)
 #   BACKEND_HOST     laptop running vCortex: map.sh streams the map to it (default empty: no stream)
+#   VCORTEX_INGEST_TOKEN  same value as on that laptop, required with BACKEND_HOST
 
 if [ -z "${BASH_VERSION:-}" ]; then
     echo "Run this with bash, not sh." >&2
