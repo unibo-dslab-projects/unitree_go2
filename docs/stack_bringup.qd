@@ -176,6 +176,7 @@ cross the Wi-Fi, as websocket messages to vCortex on the laptop. The whole map n
 
 ```bash
 # with vCortex on the laptop
+export VCORTEX_INGEST_TOKEN=...   # the value in vCortex's .env
 ros2 launch stack_bringup stack.launch.py calibration_file:=... backend_host:=192.168.5.112
 ```
 
@@ -193,13 +194,17 @@ The cube size has one source: `accumulator.yaml`. vCortex must use the same cube
 or an update lands on the wrong cube and points double. So the bridge has no `voxel_size` setting:
 start `accumulator` with `voxel_size: 0.10`, and the answer, and so vCortex, says 0.10 too.
 
-From `map.sh`, set `BACKEND_HOST` (and `VCORTEX_INGEST_TOKEN` if vCortex asks for a token):
+vCortex refuses a bridge without its token: 32 or more letters and digits, the same on both sides.
+Make one with `openssl rand -hex 16`. From `map.sh`, set both variables:
 
 ```bash
+export VCORTEX_INGEST_TOKEN=...   # the value in vCortex's .env
 BACKEND_HOST=192.168.5.112 tools/mapping/map.sh
 ```
 
-The bridge then logs `sent map: N voxels of 0.050 m, run_id ..., seq ...`.
+The bridge then logs `sent map: N voxels of 0.050 m, run_id ..., seq ...`. With a missing or weak
+token `map.sh` stops before mapping. `ros2 launch` does not check it: a wrong one shows up only as
+`bad token` in the bridge's log.
 
 ### Which DDS
 
@@ -238,7 +243,7 @@ comes after the map is saved and does not cost data.
 | `calibration_file` | none, required | Absolute path of the `calibration` output |
 | `output_dir` | `~/maps` | Folder where each run gets its sub-folder |
 | `backend_host` | empty | Address of the laptop running vCortex. Empty: no `vcortex_bridge` |
-| `ingest_token` | `$VCORTEX_INGEST_TOKEN`, else empty | Same value as `VCORTEX_INGEST_TOKEN` on the laptop |
+| `ingest_token` | `$VCORTEX_INGEST_TOKEN`, else empty | Same value as `VCORTEX_INGEST_TOKEN` on the laptop. Required with `backend_host` |
 
 ### point_lio.yaml
 

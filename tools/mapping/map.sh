@@ -49,6 +49,9 @@ summarize() {
     ' "$folder/trajectory.tum"
 }
 
+# Without this the robot walks and vCortex stays empty: the refusal is one line lost in the launch output.
+[[ -z "${BACKEND_HOST:-}" || "${VCORTEX_INGEST_TOKEN:-}" =~ ^[A-Za-z0-9]{32,}$ ]] ||
+    die "set VCORTEX_INGEST_TOKEN to the laptop's value (32 or more letters and digits), or unset BACKEND_HOST"
 load_ros
 [ -e "$CURRENT_CALIBRATION" ] || die "no $CURRENT_CALIBRATION: run calibration.sh first"
 calibration="$(readlink -f "$CURRENT_CALIBRATION")"

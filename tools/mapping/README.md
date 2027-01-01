@@ -77,11 +77,13 @@ Set `BACKEND_HOST` to the laptop running vCortex, and `map.sh` also starts `vcor
 sends the map to vCortex while you walk, with the cube size that `accumulator` uses:
 
 ```bash
+export VCORTEX_INGEST_TOKEN=...   # the value in vCortex's .env
 BACKEND_HOST=192.168.5.112 ~/unitree_go2/tools/mapping/map.sh
 ```
 
-If vCortex asks for a token, also set `VCORTEX_INGEST_TOKEN` to the same value. Look for
-`sent map: N voxels of 0.050 m` in the output. Empty `BACKEND_HOST`: no bridge, as before.
+The token is required: 32 or more letters and digits, the same on both sides. Make one with
+`openssl rand -hex 16`. Without it `map.sh` stops before mapping. Look for
+`sent map: N voxels of 0.050 m` in the output. Empty `BACKEND_HOST`: no bridge, no token needed.
 
 ## Overrides
 
@@ -93,6 +95,7 @@ If vCortex asks for a token, also set `VCORTEX_INGEST_TOKEN` to the same value. 
 | `BAG_DIR` | `~/bags` |
 | `MAP_DIR` | `~/maps` |
 | `BACKEND_HOST` | empty: no `vcortex_bridge` |
+| `VCORTEX_INGEST_TOKEN` | none, required with `BACKEND_HOST` |
 
 ## Tested
 
