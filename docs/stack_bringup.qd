@@ -128,7 +128,7 @@ The launch files do not carry data. They only set the names so that the nodes fi
       lio -->|"/aft_mapped_to_init"| mb
       mb -->|"accumulator/delta, get_map"| vb[vcortex_bridge]
       lio -->|"/aft_mapped_to_init"| vb
-      vb -->|"websocket, port 9002"| vc["vCortex, on the laptop"]
+      vb -->|"websocket over TLS, port 8443"| vc["vCortex, on the laptop"]
       mb -.->|"Ctrl-C"| files[("map.pcd and trajectory.tum")]
 
 Where the names are set:
@@ -205,6 +205,19 @@ BACKEND_HOST=192.168.5.112 tools/mapping/map.sh
 The bridge then logs `sent map: N voxels of 0.050 m, run_id ..., seq ...`. With a missing or weak
 token `map.sh` stops before mapping. `ros2 launch` does not check it: a wrong one shows up only as
 `bad token` in the bridge's log.
+
+The link is encrypted (TLS, `wss://LAPTOP_IP:8443/ingest`), so nobody on the Wi-Fi can read the token.
+The bridge trusts the laptop the way SSH trusts a new host:
+
+| Connection | What the bridge does |
+|---|---|
+| The first | Saves the fingerprint (SHA-256) of the laptop's certificate in `~/.vcortex/backend.sha256` |
+| Later, same fingerprint | Connects |
+| Later, another fingerprint | Logs `REFUSED: the backend's certificate changed` and does not send the token |
+
+- **New certificate or another laptop:** delete `~/.vcortex/backend.sha256` on the robot.
+- **Make the first connection on a network you trust:** the bridge cannot tell a fake laptop then.
+- There is no fallback to `ws://`: someone in the middle could block TLS to get the token in plain text.
 
 ### Which DDS
 
