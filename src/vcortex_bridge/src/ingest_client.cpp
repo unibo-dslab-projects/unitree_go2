@@ -1,15 +1,26 @@
 #include "vcortex_bridge/ingest_client.hpp"
+#include "vcortex_bridge/trust.hpp"
 
 #include <algorithm>
+#include <array>
+#include <exception>
+#include <iterator>
+#include <memory>
+#include <stdexcept>
 #include <utility>
 
+#include <boost/algorithm/hex.hpp>
 #include <boost/asio/buffer.hpp>
 #include <boost/asio/post.hpp>
+#include <openssl/evp.h>
+#include <openssl/ssl.h>
+#include <openssl/x509.h>
 
 namespace vcortex_bridge {
     namespace {
         namespace beast = boost::beast;
         namespace websocket = beast::websocket;
+        namespace ssl = boost::asio::ssl;
         using tcp = boost::asio::ip::tcp;
 
         constexpr std::chrono::seconds kConnectTimeout{5};
@@ -18,11 +29,31 @@ namespace vcortex_bridge {
         constexpr std::chrono::seconds kIdleTimeout{5};
         constexpr std::chrono::seconds kFirstRetry{1};
         constexpr std::chrono::seconds kLastRetry{10};
+
+        // as `openssl x509 -fingerprint -sha256` prints it, without the colons
+        std::string certificate_fingerprint(SSL *connection)
+        {
+            const std::unique_ptr<X509, decltype(&X509_free)> certificate(
+                SSL_get_peer_certificate(connection), &X509_free);
+            std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+            unsigned int size = 0;
+            if (!certificate || X509_digest(certificate.get(), EVP_sha256(), digest.data(), &size) != 1) {
+                throw std::runtime_error("the backend sent no usable certificate");
+            }
+            std::string fingerprint;
+            boost::algorithm::hex(digest.begin(), digest.begin() + size, std::back_inserter(fingerprint));
+            return fingerprint;
+        }
     }  // namespace
 
-    IngestClient::IngestClient(std::string host, std::string port, std::string hello, Log log)
-        : host_(std::move(host)), port_(std::move(port)), hello_(std::move(hello)), log_(std::move(log))
+    IngestClient::IngestClient(
+        std::string host, std::string port, std::string hello, std::filesystem::path trust_file, Log log)
+        : host_(std::move(host)), port_(std::move(port)), hello_(std::move(hello)), trust_file_(std::move(trust_file)),
+          log_(std::move(log))
     {
+        // no authority signs the backend's certificate: on_tls_handshake checks its fingerprint instead
+        tls_.set_verify_mode(ssl::verify_none);
+        SSL_CTX_set_min_proto_version(tls_.native_handle(), TLS1_2_VERSION);
         connect();
         thread_ = std::thread([this]() { io_.run(); });
     }
@@ -56,7 +87,7 @@ namespace vcortex_bridge {
         failed_ = false;
         queue_.clear();
         reply_.clear();
-        socket_.emplace(io_);
+        socket_.emplace(io_, tls_);
         resolver_.async_resolve(host_, port_, [this](beast::error_code error, tcp::resolver::results_type endpoints) {
             if (error) {
                 return fail("resolve", error);
@@ -73,6 +104,34 @@ namespace vcortex_bridge {
 
     void IngestClient::on_connect()
     {
+        beast::get_lowest_layer(*socket_).expires_after(kConnectTimeout);
+        socket_->next_layer().async_handshake(ssl::stream_base::client, [this](beast::error_code error) {
+            if (error) {
+                return fail("tls handshake", error);
+            }
+            on_tls_handshake();
+        });
+    }
+
+    void IngestClient::on_tls_handshake()
+    {
+        try {
+            const std::string fingerprint = certificate_fingerprint(socket_->next_layer().native_handle());
+            switch (check_fingerprint(trust_file_, fingerprint)) {
+            case Trust::kFirstUse:
+                log_("first connection: trusting certificate " + fingerprint + ", saved in " + trust_file_.string());
+                break;
+            case Trust::kKnown:
+                break;
+            case Trust::kChanged:
+                return retry(
+                    "REFUSED: the backend's certificate changed to " + fingerprint +
+                    ", token not sent. If you made a new one on the laptop, delete " + trust_file_.string());
+            }
+        } catch (const std::exception &error) {
+            return retry(std::string("certificate check failed: ") + error.what());
+        }
+
         // from here the websocket keeps its own timeouts
         beast::get_lowest_layer(*socket_).expires_never();
         websocket::stream_base::timeout timeout{};
@@ -151,18 +210,22 @@ namespace vcortex_bridge {
 
     void IngestClient::fail(const std::string &step, beast::error_code error)
     {
-        if (failed_) {
-            return;
-        }
-        failed_ = true;
-        session_ = 0;
-
         std::string message = step + " failed: " + error.message();
         if (error == websocket::error::closed) {
             const auto &reason = socket_->reason().reason;
             message += " (" + std::string(reason.data(), reason.size()) + ")";
         }
-        log_(message + ", retry in " + std::to_string(retry_delay_.count()) + " s");
+        retry(message);
+    }
+
+    void IngestClient::retry(const std::string &reason)
+    {
+        if (failed_) {
+            return;
+        }
+        failed_ = true;
+        session_ = 0;
+        log_(reason + ", retry in " + std::to_string(retry_delay_.count()) + " s");
 
         // also ends the other pending operation, which then lands here and returns
         beast::get_lowest_layer(*socket_).close();
