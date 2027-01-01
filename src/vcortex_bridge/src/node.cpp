@@ -2,7 +2,9 @@
 
 #include <cinttypes>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <stdexcept>
 #include <utility>
 
@@ -89,6 +91,15 @@ namespace vcortex_bridge {
                    "\",\"voxel_size\":" + std::to_string(voxel_size) + ",\"token\":\"" + token + "\"}";
         }
 
+        std::filesystem::path trust_file()
+        {
+            const char *home = std::getenv("HOME");
+            if (home == nullptr) {
+                throw std::runtime_error("HOME is not set: no place to remember the backend's certificate");
+            }
+            return std::filesystem::path(home) / ".vcortex" / "backend.sha256";
+        }
+
         float yaw_of(const geometry_msgs::msg::Quaternion &q)
         {
             return static_cast<float>(std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z)));
@@ -97,7 +108,7 @@ namespace vcortex_bridge {
 
     BridgeNode::BridgeNode()
         : Node("vcortex_bridge"), backend_host_(declare_parameter<std::string>("backend_host", "localhost")),
-          backend_port_(std::to_string(declare_parameter<int>("backend_port", 9002))),
+          backend_port_(std::to_string(declare_parameter<int>("backend_port", 8443))),
           token_(declare_parameter<std::string>("token", ""))
     {
         const double pose_period = declare_parameter<double>("pose_period", 0.5);
@@ -153,7 +164,7 @@ namespace vcortex_bridge {
         }
         if (!client_) {
             client_ = std::make_unique<IngestClient>(
-                backend_host_, backend_port_, hello(frame_id, map.voxel_size, token_),
+                backend_host_, backend_port_, hello(frame_id, map.voxel_size, token_), trust_file(),
                 [this](const std::string &line) { RCLCPP_INFO(get_logger(), "%s", line.c_str()); });
             return;
         }

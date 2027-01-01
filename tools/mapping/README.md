@@ -85,6 +85,9 @@ The token is required: 32 or more letters and digits, the same on both sides. Ma
 `openssl rand -hex 16`. Without it `map.sh` stops before mapping. Look for
 `sent map: N voxels of 0.050 m` in the output. Empty `BACKEND_HOST`: no bridge, no token needed.
 
+The bridge remembers the laptop's certificate at the first connection. If the log says `REFUSED` after
+you made a new certificate or changed laptop, delete `~/.vcortex/backend.sha256` on the robot.
+
 ## Overrides
 
 | Variable | Default |
